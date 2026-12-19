@@ -1,0 +1,340 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f7f4ea url(/paper.svg);
+  color: #0e2f44;
+  font:
+    16px "DM Sans",
+    sans-serif;
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  min-height: 100svh;
+}
+::selection {
+  background: #d8c3a0;
+  color: #102538;
+}
+aside {
+  position: relative;
+  background: #102538;
+}
+aside img {
+  object-fit: cover;
+}
+.brand {
+  position: absolute;
+  top: 6%;
+  width: 100%;
+  color: #f7f4ea;
+  text-align: center;
+  font:
+    500 clamp(32px, 3.4vw, 56px)/1 "Cormorant Garamond",
+    serif;
+  letter-spacing: 0.13em;
+  text-indent: 0.13em;
+  text-shadow: 0 2px 12px #102538;
+}
+small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: 600 12px "DM Sans";
+  letter-spacing: 0.44em;
+  margin-top: 10px;
+  text-indent: 0.44em;
+}
+small:before,
+small:after {
+  content: "";
+  width: 36px;
+  height: 1px;
+  background: #d8c3a0;
+}
+main {
+  display: grid;
+  place-items: center;
+  padding: 0 9%;
+  min-width: 0;
+  text-align: center;
+}
+section {
+  width: min(100%, 650px);
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(32px, 7vh, 90px) 0 5vh;
+  gap: 36px;
+}
+.meta,
+.meta span,
+footer,
+.actions,
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.meta {
+  justify-content: space-between;
+  font-size: 14px;
+}
+strong,
+button {
+  font: 600 12px "DM Sans";
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+.track {
+  display: flex;
+  gap: 8px;
+  margin-top: 19px;
+}
+i {
+  flex: 1;
+  height: 3px;
+  background: #ded7c6;
+}
+.on {
+  background: #0e2f44;
+}
+svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.olive {
+  width: 105px;
+  color: #737d53;
+  stroke-width: 1.25;
+  display: block;
+  margin: 0 auto 20px;
+}
+form strong {
+  color: #636d4d;
+  font-size: 11px;
+  letter-spacing: 0.21em;
+}
+h1 {
+  font:
+    500 clamp(44px, 4.65vw, 80px)/1 "Cormorant Garamond",
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  margin: 19px 0;
+  overflow-wrap: anywhere;
+}
+h1:focus {
+  outline: none;
+}
+em {
+  display: block;
+}
+p,
+legend,
+footer {
+  color: #515c5e;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend {
+  margin: auto;
+  font-size: 15px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(6px, 0.85vw, 16px);
+  margin-top: 32px;
+}
+label {
+  position: relative;
+  border: 1px solid #cdbfa6;
+  border-radius: 7px;
+  padding: clamp(15px, 2.6vh, 26px) 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 13px;
+  font-size: clamp(12px, 1vw, 15px);
+  cursor: pointer;
+  background: #fffdf548;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+label svg {
+  width: clamp(34px, 3.2vw, 49px);
+}
+input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+label:hover {
+  background: #ebe6d7;
+  border-color: #7a8461;
+}
+label:has(:checked) {
+  background: #0e2f44;
+  color: #f7f4ea;
+  border-color: #0e2f44;
+}
+label:has(:checked) svg {
+  color: #d8c3a0;
+}
+label:has(:focus-visible),
+button:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #7a8461;
+  outline-offset: 3px;
+}
+label:has(:user-invalid) {
+  border-color: #97462c;
+}
+.actions {
+  margin-top: clamp(28px, 5vh, 54px);
+  gap: 20px;
+}
+button {
+  cursor: pointer;
+  min-height: 56px;
+  background: #0e2f44;
+  color: #f7f4ea;
+  border: none;
+  border-radius: 5px;
+  padding: 0 32px;
+  min-width: 224px;
+  gap: 24px;
+  transition: background 0.2s;
+}
+button:hover {
+  background: #102538;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+button[type="button"] {
+  min-width: auto;
+  color: #0e2f44;
+  background: none;
+  padding: 0 6px;
+}
+button svg {
+  width: 26px;
+  color: #d8c3a0;
+}
+footer {
+  font-size: 13px;
+}
+footer svg {
+  width: 16px;
+}
+textarea {
+  display: block;
+  font: inherit;
+  color: inherit;
+  background: #fffdf5;
+  width: 100%;
+  min-height: 130px;
+  resize: vertical;
+  padding: 16px;
+  border: 1px solid #ad9e83;
+  border-radius: 5px;
+}
+[role="alert"]:not(:empty) {
+  margin-top: 16px;
+  color: #853821;
+}
+@media (max-width: 760px) {
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    height: clamp(124px, 23svh, 235px);
+  }
+  aside img {
+    object-position: 50% 39%;
+    opacity: 0.68;
+  }
+  .brand {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  main {
+    padding: 0 5%;
+    flex: 1;
+  }
+  section {
+    padding: 25px 0;
+    gap: 24px;
+  }
+  strong,
+  .meta span,
+  form strong {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .track {
+    margin-top: 13px;
+  }
+  .olive {
+    width: 78px;
+    margin-bottom: 9px;
+  }
+  h1 {
+    margin: 12px 0;
+    font-size: clamp(38px, 10vw, 52px);
+  }
+  .choices {
+    margin-top: 22px;
+    gap: 5px;
+  }
+  label {
+    font-size: clamp(10px, 2.8vw, 14px);
+    gap: 9px;
+    padding: 16px 0;
+  }
+  label svg {
+    width: 30px;
+  }
+  button {
+    min-width: 190px;
+    padding: 0 16px;
+    min-height: 50px;
+    gap: 12px;
+    font-size: 11px;
+  }
+  .actions {
+    margin-top: 26px;
+    gap: 12px;
+  }
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  main {
+    padding: 0 5%;
+  }
+  label {
+    font-size: 11px;
+  }
+}
