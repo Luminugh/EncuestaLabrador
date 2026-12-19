@@ -1,0 +1,63 @@
+[
+  {
+    "id": "espera_pedido",
+    "type": "rating",
+    "label": "La espera hasta que tomamos tu pedido",
+    "required": true
+  },
+  {
+    "id": "espera_servicio",
+    "type": "rating",
+    "label": "La espera desde que pediste hasta que te servimos",
+    "required": true
+  },
+  {
+    "id": "amabilidad",
+    "type": "rating",
+    "label": "La amabilidad de nuestro equipo",
+    "required": true
+  },
+  {
+    "id": "sabor",
+    "type": "rating",
+    "label": "El sabor de lo que probaste",
+    "required": true
+  },
+  {
+    "id": "ambiente",
+    "type": "rating",
+    "label": "El ambiente de Labrador",
+    "required": true
+  },
+  {
+    "id": "pedido",
+    "type": "choice",
+    "label": "¿Tu pedido llegó tal como lo pediste?",
+    "required": true,
+    "options": ["Sí, a la primera", "Lo corrigieron", "Quedó sin resolver"]
+  },
+  {
+    "id": "mejora",
+    "type": "choice",
+    "label": "¿Qué te gustaría que mejoráramos primero?",
+    "required": false,
+    "options": [
+      "Tiempo de espera",
+      "Aviso de demora",
+      "Trato",
+      "Pedido correcto",
+      "Sabor",
+      "Temperatura",
+      "Porción",
+      "Relación calidad-precio",
+      "Espacio entre mesas",
+      "Otro"
+    ]
+  },
+  {
+    "id": "comentario",
+    "type": "text",
+    "label": "Si pudiéramos cambiar una sola cosa para tu próxima visita, ¿cuál sería?",
+    "required": false
+  }
+]

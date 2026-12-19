@@ -1,5 +1,5 @@
-import { tmpdir } from "node:os";
 import { chromium } from "playwright";
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { readFile, unlink } from "node:fs/promises";
 const browser = await chromium.launch({
@@ -7,13 +7,14 @@ const browser = await chromium.launch({
   args: ["--no-proxy-server"],
 });
 try {
-  const page = await browser.newPage({ deviceScaleFactor: 0.65 });
-  page.setDefaultTimeout(7000);
+  const page = await browser.newPage({ deviceScaleFactor: 0.75 });
+  page.setDefaultTimeout(8000);
   await page.goto("http://localhost:3245");
   await page.waitForLoadState("networkidle");
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
+    [320, 680],
   ]) {
     await page.setViewportSize({ width, height });
     await page.screenshot({
@@ -22,29 +23,33 @@ try {
     });
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
-  const next = () => page.getByText("Continuar").click();
-  await next();
-  await page.locator("form [role=alert]").waitFor();
-  await page.getByRole("radio").first().focus();
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
-  await next();
-  await page.getByText("Atrás").click();
-  assert(await page.getByRole("radio").last().isChecked());
-  await next();
-  for (let i = 0; i < 3; i++) {
-    await page.getByText("Buena", { exact: true }).click();
-    await next();
+  const send = page.getByText("Enviar opinión", { exact: false });
+  await send.click();
+  assert.equal(await page.locator("fieldset").count(), 8);
+  for (const scale of await page.locator(".scale").all()) {
+    await scale.getByText("4").click();
+    await page.keyboard.press("ArrowRight");
   }
+  await page.getByText("Lo corrigieron").click();
+  await page.getByText("Tiempo de espera").click();
+  await page.getByText("Quitar selección").click();
+  await page.getByText("Otro", { exact: true }).click();
   await page.locator("textarea").fill("prueba");
   const sent = page.waitForRequest("**/api/respuestas");
-  await page.getByText("Enviar respuestas").click();
+  await send.click();
   await page.getByText("¡Muchas gracias!").waitFor();
   const data = (await sent).postDataJSON();
   const file = ".local/" + data.id + ".json";
-  assert.deepEqual(
-    JSON.parse(await readFile(file, "utf8")).ratings,
-    [5, 4, 4, 4],
-  );
+  assert.deepEqual(JSON.parse(await readFile(file, "utf8")).answers, {
+    espera_pedido: 5,
+    espera_servicio: 5,
+    amabilidad: 5,
+    sabor: 5,
+    ambiente: 5,
+    pedido: "Lo corrigieron",
+    mejora: "Otro",
+    comentario: "prueba",
+  });
   const post = async (payload) =>
     (
       await page.request.post("http://localhost:3245/api/respuestas", {
@@ -52,8 +57,14 @@ try {
       })
     ).status();
   assert.equal(await post(data), 200);
-  assert.equal(await post({ ...data, ratings: [0, 1, 2, 3] }), 400);
-  assert.equal(await post({ ...data, survey_id: "closed" }), 409);
+  assert.equal(
+    await post({ ...data, answers: { ...data.answers, pedido: "no" } }),
+    400,
+  );
+  assert.equal(await post({ ...data, revision: 0 }), 409);
+  delete data.answers.mejora;
+  delete data.answers.comentario;
+  assert.equal(await post(data), 200);
   await unlink(file);
   console.log("OK");
 } finally {

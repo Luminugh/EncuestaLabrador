@@ -1,3 +1,4 @@
+import { validAnswers } from "../../model";
 import { survey, save } from "../../data";
 
 export async function POST(request: Request) {
@@ -8,7 +9,7 @@ export async function POST(request: Request) {
   try {
     const reader = request.body?.getReader();
     if (!reader) return fail(400);
-    const buffer = new Uint8Array(8192);
+    const buffer = new Uint8Array(262144);
     let size = 0;
     while (true) {
       const { done, value } = await reader.read();
@@ -18,23 +19,21 @@ export async function POST(request: Request) {
       size += value.length;
     }
     const body = JSON.parse(new TextDecoder().decode(buffer.subarray(0, size)));
-    const { id, survey_id, ratings, comment } = body ?? {};
+    const { id, survey_id, revision, answers } = body ?? {};
     if (
       typeof id !== "string" ||
       !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
         id,
       ) ||
       typeof survey_id !== "string" ||
-      !Array.isArray(ratings) ||
-      ratings.length !== 4 ||
-      !ratings.every((n) => Number.isInteger(n) && n >= 1 && n <= 5) ||
-      typeof comment !== "string" ||
-      comment.length > 1000 ||
-      comment.includes("\0")
+      !Number.isInteger(revision)
     )
       return fail(400);
-    if ((await survey())?.id !== survey_id) return fail(409);
-    await save({ id, survey_id, ratings, comment: comment.trim() });
+    const current = await survey();
+    if (!current || current.id !== survey_id || current.revision !== revision)
+      return fail(409);
+    if (!validAnswers(current.questions, answers)) return fail(400);
+    await save({ id, survey_id, revision, answers });
     return Response.json({ ok: true });
   } catch (e) {
     return fail(e instanceof SyntaxError ? 400 : 503);

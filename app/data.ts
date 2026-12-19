@@ -2,16 +2,9 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { mkdir, writeFile } from "node:fs/promises";
 
-const demo = {
-  id: "visita-v1",
-  questions: [
-    "¿Cómo fue tu experiencia?",
-    "¿Cómo fue la atención?",
-    "¿Cómo fue la calidad de los productos?",
-    "¿Cómo fue el ambiente?",
-    "¿Qué podríamos mejorar?",
-  ],
-};
+import questions from "./questions.json";
+import { validQuestions, type Survey, type Answers } from "./model";
+const demo: Survey = { id: "visita-v2", revision: 1, questions };
 
 function database() {
   const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: key } = process.env;
@@ -27,18 +20,20 @@ export async function survey(): Promise<typeof demo | null> {
   if (!db) return demo;
   const { data, error } = await db
     .from("surveys")
-    .select("id,questions")
+    .select("id,revision,questions")
     .eq("active", true)
     .maybeSingle();
   if (error) throw error;
+  if (data && !validQuestions(data.questions))
+    throw Error("Preguntas inválidas");
   return data;
 }
 
 export async function save(row: {
   id: string;
   survey_id: string;
-  ratings: number[];
-  comment: string;
+  revision: number;
+  answers: Answers;
 }) {
   const db = database();
   if (!db) {

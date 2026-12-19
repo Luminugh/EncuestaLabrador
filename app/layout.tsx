@@ -20,9 +20,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             loading="eager"
             fetchPriority="high"
           />
-          <div className="brand">
-            LABRADOR<small>CAFFÈ</small>
-          </div>
+          <Image
+            className="brand"
+            src="/labrador.png"
+            alt="Labrador Caffè"
+            width={168}
+            height={168}
+            loading="eager"
+          />
         </aside>
         <main>{children}</main>
       </body>

@@ -1,2 +1,2 @@
 # Encuesta Labrador
-Aplicación web en español con Next.js y Supabase. Se asume que los visitantes de la cafetería responderán desde el móvil o escritorio sin registrarse. Objetivo inicial propuesto: valorar la visita, el servicio, los productos y el ambiente y dejar un comentario opcional. El personal consulta resultados desde Supabase.
+Encuesta pública para los visitantes de Labrador Caffè en Chongos Bajo. En una sola página, cinco escalas de satisfacción y una pregunta sobre el pedido son obligatorias. Se puede elegir una prioridad de mejora y añadir un comentario. El personal administra las preguntas desde Supabase.
