@@ -1,6 +1,6 @@
 # Encuesta Labrador
 
-Encuesta pública en español con Next.js, TypeScript y Supabase PostgreSQL. Una página con cinco escalas, una pregunta sobre el pedido y dos opcionales. El formulario envía las respuestas a POST /api/respuestas.
+Encuesta pública en español con Next.js, TypeScript y Supabase PostgreSQL. Se muestra una pregunta por paso. La encuesta incluye cinco escalas, una pregunta sobre el pedido y dos opcionales. Atrás conserva las respuestas y Enviar opinión las guarda al final. El formulario envía las respuestas a POST /api/respuestas.
 
 ## Desarrollo local
 

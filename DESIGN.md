@@ -1,2 +1,2 @@
 # Editorial toscano
-Fotografía de Florencia y sello circular sobre azul noche. Papel marfil y texto azul Prusia. Cormorant Garamond para la cabecera y DM Sans para las preguntas. Formulario continuo, divisores almendra, progreso oliva y selección azul oscuro. En móvil la cabecera fotográfica se desplaza con el formulario.
+Fotografía de Florencia y sello circular sobre azul noche. Papel marfil y texto azul Prusia. Cormorant Garamond con cursiva para cada pregunta y DM Sans para los controles. La rama de olivo acompaña una pregunta por pantalla. Las escalas combinan expresiones y números. El progreso segmentado refleja el paso actual. Las transiciones respetan la preferencia de movimiento reducido.

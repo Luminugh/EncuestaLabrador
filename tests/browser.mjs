@@ -24,16 +24,27 @@ try {
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
   const send = page.getByText("Enviar opinión", { exact: false });
-  await send.click();
-  assert.equal(await page.locator("fieldset").count(), 8);
-  for (const scale of await page.locator(".scale").all()) {
-    await scale.getByText("4").click();
+  const next = () => page.getByRole("button", { name: "Continuar" }).click();
+  const back = () => page.getByRole("button", { name: "Atrás" }).click();
+  await next();
+  assert.equal(await page.locator("input:invalid").count(), 5);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(await page.locator("fieldset").count(), 1);
+    await page.locator(".scale").getByText("4").click();
     await page.keyboard.press("ArrowRight");
+    await next();
   }
+  await back();
+  assert(await page.getByRole("radio", { name: "5" }).isChecked());
+  await next();
   await page.getByText("Lo corrigieron").click();
+  await next();
   await page.getByText("Tiempo de espera").click();
   await page.getByText("Quitar selección").click();
+  await page.getByText("Omitir").click();
+  await back();
   await page.getByText("Otro", { exact: true }).click();
+  await next();
   await page.locator("textarea").fill("prueba");
   const sent = page.waitForRequest("**/api/respuestas");
   await send.click();
