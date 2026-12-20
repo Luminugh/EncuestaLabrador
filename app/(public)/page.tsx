@@ -1,5 +1,5 @@
-import { survey } from "./data";
-import Form from "./form";
+import { survey } from "../data";
+import Form from "../form";
 
 export const dynamic = "force-dynamic";
 
