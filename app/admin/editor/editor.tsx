@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Face from "../../face";
 import { updateSurvey } from "../actions";
 import type { Question, Survey } from "../../model";
 
@@ -90,7 +91,10 @@ function Preview({
         <>
           <div className="preview-scale">
             {[1, 2, 3, 4, 5].map((n) => (
-              <span key={n}>{n}</span>
+              <span key={n}>
+                <Face index={n - 1} />
+                {n}
+              </span>
             ))}
           </div>
           <div className="preview-ends">
@@ -287,12 +291,11 @@ export default function Editor(props: Survey) {
             Editar <em>la encuesta</em>
           </h1>
         </div>
-        <p className="muted lead">
-          Los cambios no llegan a los visitantes hasta que los publicas. Las
-          respuestas anteriores se conservan y el panel de resultados incorpora
-          las preguntas nuevas automáticamente.
-        </p>
       </div>
+      <p className="muted lead">
+        Los cambios se aplican al publicar. Se conservan las respuestas de todas
+        las versiones.
+      </p>
 
       <div className="editor-grid">
         <div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "./auth";
-import Shell from "./shell";
+import Shell, { Olive, SymbolIcon } from "./shell";
 import Trend from "./trend";
 import { listResponses, listSurveys } from "./store";
 import {
@@ -85,7 +85,7 @@ function Likert({ cards }: { cards: Card[] }) {
                           ")"
                         }
                       >
-                        {count / c.n >= 0.1 && pct(count / c.n)}
+                        <b>{pct(count / c.n)}</b>
                       </span>
                     ),
                 )}
@@ -258,7 +258,7 @@ export default async function Dashboard({
         <h1>Resultados</h1>
         <p>
           Todavía no hay ninguna encuesta en la base de datos. Ejecuta
-          supabase/schema.sql para crearla.
+          supabase/setup.sql para crearla.
         </p>
       </Shell>
     );
@@ -297,43 +297,46 @@ export default async function Dashboard({
             Resultados de <em>las encuestas</em>
           </h1>
         </div>
-        <form className="filters" action="/admin">
-          {surveys.length > 1 && (
-            <label>
-              Encuesta
-              <select name="survey" defaultValue={selected.id}>
-                {surveys.map((s) => (
-                  <option key={s.id}>{s.id}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            Periodo
-            <select name="days" defaultValue={days}>
-              <option value="0">Todo el historial</option>
-              {[7, 30, 90].map((n) => (
-                <option key={n} value={n}>
-                  Últimos {n} días
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Versión de la encuesta
-            <select name="rev" defaultValue={rev ?? "all"}>
-              <option value="all">Todas</option>
-              {revisions.map((n) => (
-                <option key={n} value={n}>
-                  {n === 0 ? "Original" : "Revisión " + n}
-                  {n === selected.revision ? " (vigente)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="secondary">Aplicar</button>
-        </form>
       </div>
+      <form className="filters" action="/admin">
+        {surveys.length > 1 && (
+          <label>
+            Encuesta
+            <select name="survey" defaultValue={selected.id}>
+              {surveys.map((s) => (
+                <option key={s.id}>{s.id}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Periodo
+          <select name="days" defaultValue={days}>
+            <option value="0">Todo el historial</option>
+            {[7, 30, 90].map((n) => (
+              <option key={n} value={n}>
+                Últimos {n} días
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Versión
+          <select name="rev" defaultValue={rev ?? "all"}>
+            <option value="all">Todas</option>
+            {revisions.map((n) => (
+              <option key={n} value={n}>
+                {n === 0 ? "Original" : "Revisión " + n}
+                {n === selected.revision ? " (vigente)" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="primary">
+          <SymbolIcon name="filter" />
+          Aplicar
+        </button>
+      </form>
 
       {rows.length === 0 ? (
         <section className="empty-state">
@@ -346,42 +349,39 @@ export default async function Dashboard({
       ) : (
         <>
           <section className="lede">
-            <p className="diagnosis">
-              {!summary ? (
-                <>Todavía faltan valoraciones para leer una tendencia.</>
-              ) : summary.worst ? (
-                <>
-                  Lo mejor valorado es <em>{inline(summary.best.q.label)}</em>.
-                  Lo que más resta es <em>{inline(summary.worst.q.label)}</em>.
-                </>
-              ) : (
-                <>
-                  Las valoraciones son parejas; destaca{" "}
-                  <em>{inline(summary.best.q.label)}</em>.
-                </>
-              )}
-            </p>
             <dl className="metrics">
               <div>
-                <dt>Encuestas recibidas</dt>
+                <dt>
+                  <SymbolIcon name="form" />
+                  Encuestas recibidas
+                </dt>
                 <dd>{rows.length.toLocaleString("es")}</dd>
               </div>
               <div>
-                <dt>Satisfacción media</dt>
+                <dt>
+                  <SymbolIcon name="star" />
+                  Satisfacción media
+                </dt>
                 <dd>
                   {totals.mean === null ? "—" : num(totals.mean)}
                   <small> de 5</small>
                 </dd>
               </div>
               <div>
-                <dt>Visitas satisfechas</dt>
+                <dt>
+                  <SymbolIcon name="heart" />
+                  Visitas satisfechas
+                </dt>
                 <dd>
                   {totals.satisfied === null ? "—" : pct(totals.satisfied)}
                 </dd>
                 <dd className="hint">con media de 4 o más</dd>
               </div>
               <div>
-                <dt>Evolución</dt>
+                <dt>
+                  <SymbolIcon name="trend" />
+                  Evolución
+                </dt>
                 <dd>{totals.delta === null ? "—" : change(totals.delta)}</dd>
                 <dd className="hint">
                   segunda mitad del periodo frente a la primera
@@ -390,14 +390,43 @@ export default async function Dashboard({
             </dl>
           </section>
 
-          {buckets.length > 1 && (
-            <section>
-              <h2>Evolución</h2>
-              <Trend buckets={buckets} weekly={totals.weekly} />
-            </section>
-          )}
+          <div className={buckets.length > 1 ? "overview" : "overview single"}>
+            {buckets.length > 1 && (
+              <section className="plot-panel">
+                <h2>Evolución</h2>
+                <div className="series">
+                  <span>Satisfacción</span>
+                  <span>Respuestas</span>
+                </div>
+                <Trend buckets={buckets} weekly={totals.weekly} />
+              </section>
+            )}
 
-          <section>
+            <aside className="reading">
+              <Olive />
+              <h2>Lectura del periodo</h2>
+              <p className="diagnosis">
+                {!summary ? (
+                  <>Todavía faltan valoraciones para leer una tendencia.</>
+                ) : summary.worst ? (
+                  <>
+                    Lo mejor valorado es <em>{inline(summary.best.q.label)}</em>
+                    . Lo que más resta es{" "}
+                    <em>{inline(summary.worst.q.label)}</em>.
+                  </>
+                ) : (
+                  <>
+                    Las valoraciones son parejas; destaca{" "}
+                    <em>{inline(summary.best.q.label)}</em>.
+                  </>
+                )}
+              </p>
+              <a href="#recomendaciones">
+                Ver recomendaciones <span aria-hidden="true">↓</span>
+              </a>
+            </aside>
+          </div>
+          <section id="recomendaciones">
             <h2>Recomendaciones</h2>
             {recs.length ? (
               <ol className="recs">
