@@ -21,9 +21,48 @@ Abre http://localhost:3245. Sin variables de Supabase, solo en desarrollo se usa
 
 RLS está activo sin políticas públicas. anon y authenticated carecen de permisos. El servidor usa una clave privilegiada que omite RLS. En estas tablas se otorga a service_role lectura de encuestas, inserción de respuestas y lectura de su id para resolver duplicados. El identificador aleatorio evita duplicados al reintentar el mismo envío, pero no limita la participación por persona. La aplicación no solicita identificadores personales. El texto libre puede contenerlos y la infraestructura puede registrar metadatos. Define la retención y limita solicitudes al endpoint en Vercel antes de distribuir el enlace masivamente.
 
-## Editar las preguntas sin desplegar
+## Panel de administración
 
-En Supabase abre Table Editor → surveys → fila activa visita-v2 → columna questions. Edita el arreglo JSON y guarda. El orden de los objetos es el orden de presentación. Recarga la página para ver los cambios. No edites revision. PostgreSQL la incrementa al modificar questions. Los formularios abiertos con otra versión recibirán un error de conflicto. Cada envío nuevo conserva el contenido anterior en responses.question_snapshot junto con answers y revision.
+El panel vive en `/admin` y no está enlazado desde la encuesta pública: solo se llega escribiendo la ruta. Tiene dos secciones.
+
+- **Resultados** (`/admin`): diagnóstico en una frase, cifras clave, evolución en el tiempo, recomendaciones ordenadas por prioridad y el detalle de cada pregunta (reparto de notas, opciones elegidas y comentarios). Se puede filtrar por periodo y por versión de la encuesta.
+- **Editar encuesta** (`/admin/editor`): añade, reescribe, reordena (arrastrando o con Subir y Bajar), duplica y elimina preguntas, con vista previa de lo que verá el visitante. Los cambios se aplican al pulsar Publicar cambios.
+
+### Activar el acceso
+
+1. Ejecuta una vez [supabase/admin.sql](supabase/admin.sql) en SQL Editor, después de schema.sql. Crea la tabla survey_admins y las políticas RLS que permiten leer resultados y editar preguntas solo a quienes figuren en ella.
+2. Añade a .env.local (y a Vercel) `SUPABASE_PUBLISHABLE_KEY` con la clave publicable del proyecto (sb_publishable_…).
+3. En Supabase → Authentication → Users crea el usuario con correo y contraseña. Desactiva el registro público (Authentication → Sign In / Providers → Allow new users to sign up) para que nadie más pueda crear cuentas.
+4. Autoriza al usuario copiando su id:
+
+```sql
+insert into public.survey_admins(user_id) values ('UUID-DEL-USUARIO');
+```
+
+Para retirar el acceso, borra esa fila.
+
+### Cómo se protege
+
+El inicio de sesión ocurre en el servidor con Supabase Auth. El token de acceso se guarda en una cookie httpOnly, SameSite=Lax, limitada a `/admin` y marcada Secure en producción; el navegador nunca lo lee desde JavaScript. Cada carga del panel valida el token contra Supabase y comprueba la pertenencia a survey_admins. Las consultas del panel se ejecutan con el token del usuario, de modo que RLS es quien decide qué puede leer o modificar: el panel no usa la clave secreta. [proxy.ts](proxy.ts) renueva la sesión con el token de renovación cuando el de acceso caduca (una hora) y Cerrar sesión la revoca en Supabase. Las rutas `/admin` se sirven sin caché, sin indexación y sin permitir marcos.
+
+### Qué pasa con los resultados al cambiar la encuesta
+
+Cada respuesta guarda una copia de las preguntas que tenía delante. El panel agrupa por identificador y tipo de pregunta, así que:
+
+- Reescribir el texto o reordenar conserva el historial de la pregunta.
+- Una pregunta nueva aparece en Resultados al publicarla y entra en las recomendaciones cuando reúne cinco respuestas.
+- Una pregunta eliminada, o cuyo tipo cambia, pasa a «Preguntas retiradas» con todas sus respuestas.
+- Una opción eliminada sigue contándose, marcada como opción retirada.
+
+Las recomendaciones se calculan con reglas estadísticas sobre las respuestas (medias, reparto de notas, evolución entre la primera y la segunda mitad del periodo, relación entre preguntas y términos repetidos en los comentarios). No se envía ningún dato a servicios externos.
+
+### Probar el panel sin Supabase
+
+En desarrollo y sin variables de Supabase, `/admin` abre sin contraseña con respuestas simuladas y avisa de ello en pantalla. Lo que publiques desde el editor se guarda en .local/survey.json; bórralo para volver al ejemplo.
+
+## Editar las preguntas desde Supabase
+
+Lo habitual es usar el editor del panel. También puedes editar la columna questions de la fila activa en Table Editor. No edites revision: PostgreSQL la incrementa al modificar questions. Los formularios abiertos con otra versión recibirán un error de conflicto.
 
 - id identifica la respuesta. Usa un nombre único de hasta 50 caracteres, con letras minúsculas sin tildes, números y guion bajo. Comienza con una letra y evita constructor.
 - label es el texto. required es true para obligatorias y false para opcionales. Mantén entre 1 y 40 preguntas y al menos una obligatoria.
@@ -40,13 +79,13 @@ where id='visita-v2' and active;
 
 ## Pruebas
 
-- `npm test` ejecuta el esquema en PostgreSQL embebido (PGlite) y prueba los permisos, el rango de puntuación y la edición y el historial.
+- `npm test` ejecuta el esquema en PostgreSQL embebido (PGlite) y prueba los permisos, el rango de puntuación, la edición, el historial y las políticas del panel de administración.
 - `npm run e2e` requiere Chrome y el servidor de desarrollo en localhost:3245 **sin variables de Supabase**. Genera capturas temporales, comprueba la validación, el teclado, la persistencia y los reintentos y elimina su respuesta local.
 - `npm run build` verifica TypeScript y genera la aplicación. Con Supabase configurado puedes ejecutar `npm start`.
 
 ## Vercel
 
 1. Importa el repositorio EncuestaLabrador en un proyecto independiente. Selecciona Next.js, directorio raíz del repositorio, Node.js 24 y los comandos predeterminados. Usa main como rama de producción tras aprobar el PR.
-2. Configura [las variables de entorno de Vercel](https://vercel.com/docs/environment-variables) SUPABASE_URL y SUPABASE_SECRET_KEY para Production. Usa otro proyecto Supabase con el mismo esquema para Preview.
+2. Configura [las variables de entorno de Vercel](https://vercel.com/docs/environment-variables) SUPABASE_URL, SUPABASE_SECRET_KEY y SUPABASE_PUBLISHABLE_KEY para Production. Usa otro proyecto Supabase con el mismo esquema para Preview.
 3. Despliega y repite el envío de prueba contra la URL publicada. Verifica la fila en la base correspondiente. Si cambias las variables vuelve a desplegar. Ante un error revisa el entorno, la clave y que exista una encuesta activa.
 

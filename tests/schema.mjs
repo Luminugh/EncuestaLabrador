@@ -56,3 +56,53 @@ test("RLS, validación e historial", async () => {
     await db.close();
   }
 });
+
+test("Panel: solo los administradores leen y editan", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      `create role anon; create role authenticated; create role service_role bypassrls;
+       create schema auth; create table auth.users(id uuid primary key);
+       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+       grant usage on schema auth to authenticated;`,
+    );
+    await db.exec(await readFile("supabase/schema.sql", "utf8"));
+    await db.exec(await readFile("supabase/admin.sql", "utf8"));
+    const admin = "11111111-1111-4111-8111-111111111111";
+    const other = "22222222-2222-4222-8222-222222222222";
+    await db.exec(
+      `insert into auth.users values ('${admin}'),('${other}');
+       insert into survey_admins values ('${admin}');
+       insert into responses(id,survey_id,revision,answers) values (gen_random_uuid(),'visita-v2',1,
+         '{"espera_pedido":5,"espera_servicio":5,"amabilidad":5,"sabor":5,"ambiente":5,"pedido":"Lo corrigieron"}');`,
+    );
+    const as = (uid) =>
+      db.exec(`reset role; set test.uid='${uid}'; set role authenticated`);
+    const count = async (table) =>
+      (await db.query("select count(*)::int n from " + table)).rows[0].n;
+    const rename = `update surveys set questions=jsonb_set(questions,'{0,label}','"Nueva"') returning revision`;
+
+    await as(other);
+    assert.equal(await count("surveys"), 0);
+    assert.equal(await count("responses"), 0);
+    assert.equal(await count("survey_admins"), 0);
+    assert.equal((await db.query(rename)).rows.length, 0);
+
+    await as(admin);
+    assert.equal(await count("surveys"), 1);
+    assert.equal(await count("responses"), 1);
+    assert.equal((await db.query(rename)).rows[0].revision, 2);
+    await assert.rejects(
+      db.exec("update surveys set active=false"),
+      /permission denied/,
+    );
+    await assert.rejects(db.exec("delete from responses"), /permission denied/);
+    await assert.rejects(
+      db.exec(`insert into survey_admins values ('${other}')`),
+      /permission denied/,
+    );
+    await db.exec("reset role");
+  } finally {
+    await db.close();
+  }
+});
