@@ -15,7 +15,7 @@ Abre http://localhost:3245. Sin variables de Supabase, solo en desarrollo se usa
 
 ## Supabase
 
-1. En un proyecto nuevo, abre SQL Editor y ejecuta una vez [supabase/schema.sql](supabase/schema.sql). Si ya instalaste visita-v1, conserva sus datos y activa visita-v2. En un proyecto vacío crea las tablas, las restricciones y la encuesta inicial. Mantén habilitada la Data API para el esquema public.
+1. En un proyecto nuevo, abre SQL Editor y ejecuta [supabase/setup.sql](supabase/setup.sql). Es el único script de instalación: crea las tablas, la validación, los permisos del panel y la encuesta inicial, y se puede volver a ejecutar sin perder datos. Si ya instalaste visita-v1, conserva sus datos. Para llenar el panel con 180 respuestas inventadas, ejecuta después [supabase/datos_prueba.sql](supabase/datos_prueba.sql); su cabecera indica cómo borrarlas. Mantén habilitada la Data API para el esquema public.
 2. Copia .env.example a .env.local. Define SUPABASE_URL con la URL del proyecto y SUPABASE_SECRET_KEY con la [clave secreta del servidor](https://supabase.com/docs/guides/api/api-keys) (sb_secret_…). Reinicia el servidor. Nunca uses NEXT_PUBLIC_ para esta clave ni la subas a Git.
 3. Envía una respuesta de prueba y comprueba en Table Editor que responses contiene una fila con el survey_id esperado. Los usuarios de la página no necesitan cuenta. Solo el personal autorizado con acceso al proyecto debe consultar los resultados.
 
@@ -30,16 +30,11 @@ El panel vive en `/admin` y no está enlazado desde la encuesta pública: solo s
 
 ### Activar el acceso
 
-1. Ejecuta una vez [supabase/admin.sql](supabase/admin.sql) en SQL Editor, después de schema.sql. Crea la tabla survey_admins y las políticas RLS que permiten leer resultados y editar preguntas solo a quienes figuren en ella.
-2. Añade a .env.local (y a Vercel) `SUPABASE_PUBLISHABLE_KEY` con la clave publicable del proyecto (sb_publishable_…).
-3. En Supabase → Authentication → Users crea el usuario con correo y contraseña. Desactiva el registro público (Authentication → Sign In / Providers → Allow new users to sign up) para que nadie más pueda crear cuentas.
-4. Autoriza al usuario copiando su id:
+1. Añade a .env.local (y a Vercel) `SUPABASE_PUBLISHABLE_KEY` con la clave publicable del proyecto (sb_publishable_…).
+2. En Supabase → Authentication → Users crea el usuario con correo y contraseña. Desactiva el registro público (Authentication → Sign In / Providers → Allow new users to sign up) para que nadie más pueda crear cuentas.
+3. Pon ese correo en la última sentencia de supabase/setup.sql y ejecuta el archivo (otra vez, si ya lo habías ejecutado). Eso añade al usuario a survey_admins.
 
-```sql
-insert into public.survey_admins(user_id) values ('UUID-DEL-USUARIO');
-```
-
-Para retirar el acceso, borra esa fila.
+Para retirar el acceso, borra su fila de survey_admins.
 
 ### Cómo se protege
 

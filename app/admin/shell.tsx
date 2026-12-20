@@ -32,6 +32,24 @@ export function Olive() {
   );
 }
 
+const paths = {
+  form: "M9 5H5v17h14V5h-4M9 3h6v4H9zM9 12h6m-6 5h4",
+  star: "m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1z",
+  heart: "M12 21 3.8 13C-2 6 7 0 12 7c5-7 14 0 8.2 6Z",
+  trend: "M2 18 9 11l4 4 9-10m-7 0h7v7",
+  filter: "M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z",
+  chart: "M3 21h18M5 17v-6m7 6V3m7 14V7",
+  edit: "m4 16 13-13 4 4-13 13-5 1zM14 6l4 4",
+  external: "M6 18 19 5M7 5h12v12",
+  exit: "M10 3H4v18h6M9 12h12m-5-5 5 5-5 5",
+};
+export function SymbolIcon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg aria-hidden="true" className="symbol" viewBox="0 0 24 24">
+      <path d={paths[name]} />
+    </svg>
+  );
+}
 export default function Shell({
   children,
   section,
@@ -52,29 +70,34 @@ export default function Shell({
               aria-current={section === "resultados" ? "page" : undefined}
               href="/admin"
             >
+              <SymbolIcon name="chart" />
               Resultados
             </Link>
             <Link
               aria-current={section === "editor" ? "page" : undefined}
               href="/admin/editor"
             >
+              <SymbolIcon name="edit" />
               Editar encuesta
             </Link>
           </nav>
           <div className="bar-end">
             <a href="/" target="_blank" rel="noopener">
-              Ver encuesta pública
+              Ver encuesta pública <SymbolIcon name="external" />
             </a>
             <form action={logout}>
-              <button className="quiet">Cerrar sesión</button>
+              <button className="quiet">
+                <SymbolIcon name="exit" />
+                Cerrar sesión
+              </button>
             </form>
           </div>
         </div>
       </header>
       {isDemo() && (
         <p className="demo-note" role="note">
-          Modo demostración: Supabase no está configurado. Las respuestas que
-          ves son simuladas y los cambios se guardan solo en este equipo.
+          Demostración local · Datos simulados y cambios guardados en este
+          equipo
         </p>
       )}
       <main className="content">{children}</main>
