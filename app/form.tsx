@@ -3,6 +3,7 @@ import { useState, useRef, type FormEvent } from "react";
 import type { Survey, Answers } from "./model";
 
 import Face from "./face";
+import Ranking from "./ranking";
 
 function Olive() {
   return (
@@ -34,7 +35,15 @@ function Olive() {
   );
 }
 
-export default function Form({ id, questions, revision }: Survey) {
+export default function Form({
+  id,
+  questions,
+  revision,
+  order,
+}: Survey & {
+  /** Orden barajado en que se muestran las opciones de cada jerarquía. */
+  order?: Record<string, string[]>;
+}) {
   const [answers, set] = useState<Answers>({});
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
@@ -54,15 +63,31 @@ export default function Form({ id, questions, revision }: Survey) {
       window.scrollTo(0, 0);
     });
   }
-  function change(key: string, value: string | number) {
+  function change(key: string, value: string | number | string[]) {
     const next = { ...answers };
-    if (value === "") delete next[key];
+    if (value === "" || (Array.isArray(value) && !value.length))
+      delete next[key];
     else next[key] = value;
     set(next);
   }
+  const ranked = (
+    Array.isArray(answers[q.id]) ? answers[q.id] : []
+  ) as string[];
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    if (q.type === "ranking") {
+      // Una jerarquía a medias no se guarda: o se ordena entera o se omite.
+      const left = q.options!.length - ranked.length;
+      if (left && (ranked.length || q.required))
+        return warn(
+          !ranked.length
+            ? "Toca las opciones en orden para continuar."
+            : left === 1
+              ? "Te falta ordenar 1 opción."
+              : `Te falta ordenar ${left} opciones.`,
+        );
+    }
     if (!last) return go(step + 1);
     wait(true);
     warn("");
@@ -136,7 +161,9 @@ export default function Form({ id, questions, revision }: Survey) {
                   ? "Evita incluir datos personales."
                   : q.type === "rating"
                     ? "Elige del 1 al 5 según tu satisfacción"
-                    : "Selecciona una opción"}
+                    : q.type === "ranking"
+                      ? "Toca primero la más importante para ti"
+                      : "Selecciona una opción"}
               </legend>
               {q.type === "text" ? (
                 <textarea
@@ -144,7 +171,7 @@ export default function Form({ id, questions, revision }: Survey) {
                   placeholder="Cuéntanos con tus palabras"
                   maxLength={1000}
                   required={q.required}
-                  value={answers[q.id] ?? ""}
+                  value={(answers[q.id] as string) ?? ""}
                   onChange={(e) => {
                     e.target.setCustomValidity(
                       q.required && !e.target.value.trim()
@@ -152,6 +179,15 @@ export default function Form({ id, questions, revision }: Survey) {
                         : "",
                     );
                     change(q.id, e.target.value);
+                  }}
+                />
+              ) : q.type === "ranking" ? (
+                <Ranking
+                  options={order?.[q.id] ?? q.options!}
+                  value={ranked}
+                  onChange={(next) => {
+                    warn("");
+                    change(q.id, next);
                   }}
                 />
               ) : (

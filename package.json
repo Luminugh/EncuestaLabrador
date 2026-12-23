@@ -6,7 +6,10 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test tests/schema.mjs",
-    "e2e": "node tests/browser.mjs"
+    "e2e": "node tests/browser.mjs",
+    "e2e:intro": "node tests/intro.mjs",
+    "measure": "node tests/measure.mjs",
+    "intro:assets": "node scripts/intro-assets.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

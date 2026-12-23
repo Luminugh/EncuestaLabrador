@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import seed from "../questions.json";
 import { demoSurvey } from "../data";
-import type { Question } from "../model";
+import type { Answers, Question } from "../model";
 import { normalize, type Entry } from "./analysis";
 
 export type SurveyRow = {
@@ -108,13 +108,23 @@ async function localResponses(): Promise<Entry[]> {
 
 /** Respuestas de ejemplo, deterministas, para revisar el panel sin Supabase. */
 function sample(): Entry[] {
-  let state = 20260419;
-  const random = () => {
+  const stream = (state: number) => () => {
     state |= 0;
     state = (state + 0x6d2b79f5) | 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const random = stream(20260419);
+  // Las jerarquías usan su propia serie para no alterar el resto del ejemplo.
+  const draw = stream(20261221);
+  const byId = (id: string) => seed.find((q) => q.id === id)!;
+  // Cuanto menor el peso, más arriba suele quedar la opción.
+  const pull: Record<string, number> = {
+    "La comida": 0.55,
+    "La atención": 0.75,
+    "El ambiente": 1,
+    "La decoración": 1.3,
   };
   const base: Record<string, number> = {
     espera_pedido: 3.9,
@@ -148,9 +158,15 @@ function sample(): Entry[] {
     const mood = (random() + random() + random() - 1.5) * 1.5;
     // El servicio se resiente en las últimas tres semanas.
     const drift = age < 21 ? -0.6 : 0;
-    const order = pick(seed[5].options!, [80, 13, 7]);
+    const order = pick(byId("pedido").options!, [80, 13, 7]);
     const penalty = order === "Quedó sin resolver" ? -1.4 : 0;
-    const answers: Record<string, string | number> = { pedido: order };
+    const answers: Answers = {
+      pedido: order,
+      valorado: byId("valorado")
+        .options!.map((o) => [o, draw() * (pull[o] ?? 1)] as const)
+        .sort((a, b) => a[1] - b[1])
+        .map(([o]) => o),
+    };
     for (const [id, value] of Object.entries(base)) {
       const shift = id === "espera_servicio" ? drift : 0;
       const score = value + mood + penalty + shift + (random() - 0.5) * 1.6;
@@ -158,7 +174,7 @@ function sample(): Entry[] {
     }
     if (random() < 0.62)
       answers.mejora = pick(
-        seed[6].options!,
+        byId("mejora").options!,
         [30, 14, 4, 8, 5, 9, 6, 10, 9, 5],
       );
     if (random() < 0.3)

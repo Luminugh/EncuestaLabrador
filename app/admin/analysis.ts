@@ -64,6 +64,18 @@ export type Card = {
     overall: number | null;
     retired: boolean;
   }[];
+  /** Jerarquías: una fila por opción, de la más a la menos valorada. */
+  ranks: {
+    label: string;
+    count: number;
+    /** Puesto medio (1 = siempre primera). */
+    mean: number | null;
+    /** Parte de las respuestas que la pusieron en primer lugar. */
+    first: number;
+    /** De 0 (siempre última) a 1 (siempre primera), para la barra. */
+    score: number;
+    retired: boolean;
+  }[];
   comments: { text: string; at: string; overall: number | null }[];
   terms: { term: string; count: number }[];
 };
@@ -149,7 +161,7 @@ export function analyze(rows: Entry[], current: Question[], showEmpty = true) {
     seen: Set<string>;
     offered: number;
     values: {
-      v: string | number;
+      v: string | number | string[];
       i: number;
       overall: number | null;
       at: string;
@@ -206,6 +218,7 @@ export function analyze(rows: Entry[], current: Question[], showEmpty = true) {
       delta: null,
       weight: null,
       bars: [],
+      ranks: [],
       comments: [],
       terms: [],
     };
@@ -252,6 +265,37 @@ export function analyze(rows: Entry[], current: Question[], showEmpty = true) {
           retired: !(q.options ?? []).includes(label),
         };
       });
+    } else if (q.type === "ranking") {
+      const lists = values
+        .map((x) => x.v)
+        .filter((v): v is string[] => Array.isArray(v));
+      const options = [...(q.options ?? [])];
+      for (const o of [...g.seen, ...lists.flat()])
+        if (!options.includes(o)) options.push(o);
+      card.ranks = options
+        .map((label) => {
+          // Solo cuentan las respuestas que tuvieron esa opción delante.
+          const with_ = lists.filter((list) => list.includes(label));
+          const places = with_.map((list) => list.indexOf(label) + 1);
+          return {
+            label,
+            count: with_.length,
+            mean: average(places),
+            first: with_.length
+              ? places.filter((p) => p === 1).length / with_.length
+              : 0,
+            score:
+              average(
+                with_.map((list) =>
+                  list.length > 1
+                    ? 1 - list.indexOf(label) / (list.length - 1)
+                    : 1,
+                ),
+              ) ?? 0,
+            retired: !(q.options ?? []).includes(label),
+          };
+        })
+        .sort((a, b) => (a.mean ?? 99) - (b.mean ?? 99));
     } else {
       card.comments = values
         .map((x) => ({
@@ -499,6 +543,43 @@ function recommend(cards: Card[], total: number): Recommendation[] {
           ? actionFor(leader.label)
           : "Comenta el resultado con el equipo y decide si pide un cambio o confirma lo que ya funciona.",
         score: leader.share,
+      });
+  }
+
+  for (const c of cards.filter(
+    (c) => c.status === "active" && c.q.type === "ranking" && c.n >= 5,
+  )) {
+    const live = c.ranks.filter((r) => !r.retired && r.mean !== null);
+    const top = live[0],
+      second = live[1],
+      bottom = live[live.length - 1];
+    if (top && second && top.mean! < second.mean!)
+      out.push({
+        level: "dato",
+        title: "Lo que más valoran tus visitantes: «" + top.label + "»",
+        evidence:
+          "En " +
+          name(c) +
+          ", " +
+          pct(top.first) +
+          " de " +
+          top.count +
+          " respuestas la pusieron en primer lugar; su puesto medio es " +
+          num(top.mean!) +
+          " de " +
+          live.length +
+          ". Al final quedó «" +
+          bottom.label +
+          "», con " +
+          num(bottom.mean!) +
+          ".",
+        action:
+          "Cuida «" +
+          top.label +
+          "» antes que nada cuando hagas cambios: es lo que tus visitantes ponen primero. Conversa con el equipo si «" +
+          bottom.label +
+          "» necesita mejorar o simplemente importa menos.",
+        score: top.first,
       });
   }
 

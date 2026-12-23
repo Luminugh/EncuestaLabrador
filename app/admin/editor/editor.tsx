@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Face from "../../face";
 import { updateSurvey } from "../actions";
-import type { Question, Survey } from "../../model";
+import { rankingSize, type Question, type Survey } from "../../model";
 
 const types = [
   { type: "rating", name: "Valoración", hint: "Nota del 1 al 5 con caritas" },
@@ -12,11 +12,19 @@ const types = [
     hint: "Elegir una respuesta de una lista",
   },
   {
+    type: "ranking",
+    name: "Jerarquía",
+    hint: "Ordenar opciones de más a menos importante",
+  },
+  {
     type: "text",
     name: "Texto libre",
     hint: "Comentario escrito por el visitante",
   },
 ];
+const listed = (type: string) => type === "choice" || type === "ranking";
+const sizeOf = (type: string) =>
+  type === "ranking" ? rankingSize : { min: 2, max: 30 };
 const typeName = (type: string) =>
   types.find((t) => t.type === type)?.name ?? type;
 const same = (a: unknown, b: unknown) =>
@@ -30,12 +38,20 @@ function review(qs: Question[]) {
   for (const q of qs) {
     const list: string[] = [];
     if (!q.label.trim()) list.push("Escribe la pregunta.");
-    if (q.type === "choice") {
+    if (listed(q.type)) {
       const options = (q.options ?? []).map((o) => o.trim());
       if (options.some((o) => !o))
         list.push("Completa o elimina las opciones vacías.");
-      if (options.filter(Boolean).length < 2)
-        list.push("Añade al menos dos opciones.");
+      if (options.filter(Boolean).length < sizeOf(q.type).min)
+        list.push(
+          q.type === "ranking"
+            ? "Una jerarquía necesita al menos tres opciones."
+            : "Añade al menos dos opciones.",
+        );
+      if (options.length > sizeOf(q.type).max)
+        list.push(
+          "Una jerarquía admite hasta ocho opciones: con más, ordenarlas en el teléfono se hace pesado.",
+        );
       if (new Set(options).size !== options.length)
         list.push("Hay opciones repetidas.");
     }
@@ -110,6 +126,16 @@ function Preview({
           ))}
         </div>
       )}
+      {q.type === "ranking" && (
+        <div className="preview-tiles">
+          {(q.options ?? []).map((o, i) => (
+            <span key={i}>
+              <i />
+              {o.trim() || "Opción " + (i + 1)}
+            </span>
+          ))}
+        </div>
+      )}
       {q.type === "text" && (
         <div className="preview-text">Cuéntanos con tus palabras</div>
       )}
@@ -168,9 +194,11 @@ export default function Editor(props: Survey) {
       all.map((x) => {
         if (x.id !== id) return x;
         const { options, ...rest } = x;
-        return type === "choice"
-          ? { ...rest, type, options: options ?? ["", ""] }
-          : { ...rest, type };
+        if (!listed(type)) return { ...rest, type };
+        // Se conservan las opciones escritas y se completan hasta el mínimo del tipo.
+        const next = [...(options ?? [])];
+        while (next.length < sizeOf(type).min) next.push("");
+        return { ...rest, type, options: next };
       }),
     );
   };
@@ -180,7 +208,9 @@ export default function Editor(props: Survey) {
       type,
       label: "",
       required: type !== "text",
-      ...(type === "choice" ? { options: ["", ""] } : {}),
+      ...(listed(type)
+        ? { options: Array<string>(sizeOf(type).min).fill("") }
+        : {}),
     };
     setNotice("");
     setQs((all) => [...all, q]);
@@ -309,6 +339,7 @@ export default function Editor(props: Survey) {
               const expanded = q.id === selected?.id;
               const problems =
                 checked || !expanded ? issues.get(q.id) : undefined;
+              const size = sizeOf(q.type);
               return (
                 <li
                   key={q.id}
@@ -423,7 +454,7 @@ export default function Editor(props: Survey) {
                         </p>
                       )}
 
-                      {q.type === "choice" && (
+                      {listed(q.type) && (
                         <fieldset className="options">
                           <legend>Opciones</legend>
                           {(q.options ?? []).map((o, k) => (
@@ -447,7 +478,7 @@ export default function Editor(props: Survey) {
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter") {
                                     e.preventDefault();
-                                    if ((q.options?.length ?? 0) < 30)
+                                    if ((q.options?.length ?? 0) < size.max)
                                       options(
                                         q,
                                         [
@@ -461,7 +492,7 @@ export default function Editor(props: Survey) {
                                   if (
                                     e.key === "Backspace" &&
                                     !o &&
-                                    q.options!.length > 2
+                                    q.options!.length > size.min
                                   ) {
                                     e.preventDefault();
                                     options(
@@ -476,7 +507,7 @@ export default function Editor(props: Survey) {
                                 type="button"
                                 className="icon"
                                 aria-label={"Eliminar la opción " + (k + 1)}
-                                disabled={q.options!.length <= 2}
+                                disabled={q.options!.length <= size.min}
                                 onClick={() =>
                                   options(
                                     q,
@@ -491,7 +522,7 @@ export default function Editor(props: Survey) {
                           <button
                             type="button"
                             className="add-option"
-                            disabled={(q.options?.length ?? 0) >= 30}
+                            disabled={(q.options?.length ?? 0) >= size.max}
                             onClick={() =>
                               options(
                                 q,
@@ -503,6 +534,8 @@ export default function Editor(props: Survey) {
                             <Icon d={icons.plus} /> Añadir opción
                           </button>
                           <p className="hint">
+                            {q.type === "ranking" &&
+                              "Entre tres y ocho opciones del mismo tema. Cada visitante las ve en un orden distinto y toca primero la que más valora. "}
                             Pulsa Intro para añadir la siguiente opción.
                           </p>
                         </fieldset>

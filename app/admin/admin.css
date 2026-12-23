@@ -1121,7 +1121,7 @@ fieldset {
 }
 .types {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .types legend {
@@ -1311,7 +1311,7 @@ fieldset {
 }
 .adders div {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .adders button {
@@ -1396,6 +1396,30 @@ fieldset {
 .preview-choices {
   display: grid;
   gap: 6px;
+}
+.preview-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.preview-tiles span {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 9px 10px;
+  font-size: 14px;
+  background: #fffdf548;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preview-tiles i {
+  width: 20px;
+  height: 20px;
+  border: 1px dashed var(--muted);
+  border-radius: 50%;
 }
 .preview-choices span,
 .preview-text {

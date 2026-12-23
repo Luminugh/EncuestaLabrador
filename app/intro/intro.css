@@ -1,0 +1,206 @@
+/* Presentación de entrada: la postal del cartel sobre el papel de la encuesta.
+   La cámara avanza entre el chico y el labrador hacia Florencia (boot.ts mueve
+   los planos). Es una capa fija sobre la página; la encuesta ya está debajo. */
+
+.intro {
+  display: none;
+}
+
+/* Solo donde existen las unidades que usa la geometría; en el resto no hay
+   presentación y la encuesta se ve directamente. */
+@supports (height: 100svh) and (aspect-ratio: 1) {
+  .intro {
+    /* Apaisado: la postal (lienzo 16:9) cabe entera, centrada en el papel. */
+    --pw: min(100vw, 100svh * 16 / 9);
+    --ph: calc(var(--pw) * 0.5625);
+    --top: calc((100svh - var(--ph)) / 2);
+    --cx: 0.5;
+    --mark-y: calc(var(--ph) * 0.92);
+    --mark-w: calc(var(--pw) * 0.3);
+    /* Medidas del dibujo, en fracciones del lienzo, con las que boot.ts decide
+       cuánto se acerca Florencia: hasta dónde llega pintada de lleno (izquierda,
+       arriba, derecha, abajo; por dentro del borde de acuarela) y la franja
+       que ocupan el campanario y la cúpula (izquierda, derecha). */
+    --paint: 0.032 0.063 0.967 1;
+    --keep: 0.487 0.656;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: block;
+    overflow: hidden;
+    contain: strict;
+    background: #f7f4ea url(/paper.svg);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    /* Todo lo que se mueve o se funde tiene su capa desde el primer pintado:
+       al arrancar la animación, la GPU no tiene nada nuevo que dibujar. */
+    will-change: opacity;
+  }
+
+  /* Florencia, las figuras y la hoja con el rótulo comparten caja: el lienzo. */
+  .intro-plane {
+    position: absolute;
+    top: var(--top);
+    left: calc(50% - var(--pw) * var(--cx));
+    width: var(--pw);
+    height: var(--ph);
+    /* La cámara apunta al hueco entre las dos cabezas. */
+    transform-origin: 49.95% 38%;
+    will-change: transform, opacity;
+  }
+  .intro-plane img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Papel que cubre la escena hasta que las dos capas están listas. */
+  /* El velo tapa la postal mientras llegan las imágenes. Casi opaco y no opaco
+     del todo: así el navegador ya dibuja debajo la postal antes de arrancar y
+     ese primer dibujo, el más caro, no le quita fotogramas al movimiento. */
+  .intro-veil {
+    position: absolute;
+    inset: 0;
+    background: #f7f4ea url(/paper.svg);
+    opacity: 0.999;
+    will-change: opacity;
+  }
+
+  /* La hoja de la postal: papel desde el borde de acuarela (la franja --edge,
+     que genera scripts/intro-assets.mjs) hasta el pie de la pantalla. Se aparta
+     con las figuras y deja ver el resto de Florencia. */
+  .intro-sheet {
+    --strip: calc(var(--ph) * var(--edge-height));
+    position: absolute;
+    top: calc(var(--ph) * var(--edge-top));
+    left: 0;
+    width: 100%;
+    height: calc(100svh - var(--top) - var(--ph) * var(--edge-top));
+    background: #f7f4ea url(/paper.svg);
+    -webkit-mask-image: var(--edge), linear-gradient(#000, #000);
+    mask-image: var(--edge), linear-gradient(#000, #000);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position:
+      50% 0,
+      0 100%;
+    mask-position:
+      50% 0,
+      0 100%;
+    -webkit-mask-size:
+      100% var(--strip),
+      100% calc(100% - var(--strip) + 1px);
+    mask-size:
+      100% var(--strip),
+      100% calc(100% - var(--strip) + 1px);
+  }
+
+  .intro-mark {
+    position: absolute;
+    top: var(--mark-y);
+    left: calc(var(--pw) * var(--cx));
+    width: var(--mark-w);
+    height: auto;
+    transform: translate(-50%, -50%);
+    color: #0e2f44;
+    fill: currentColor;
+    stroke: none;
+  }
+  /* Cormorant 700 queda fina frente al cartel: un trazo iguala el peso. */
+  .intro-mark-name {
+    stroke: currentColor;
+    stroke-width: 1.2px;
+  }
+
+  /* Pantalla alta o casi cuadrada (hasta 6:5): la postal se ajusta al alto y
+     se sale por los lados. Se acerca hasta dejar sitio al rótulo en el papel
+     que queda bajo el borde de la acuarela (84 %) y, como mucho, hasta que el
+     chico y el perro, el 30,65 % del lienzo, ocupan el 90 % del ancho; se
+     centra en ellos (51,66 %). El borde de arriba (7 %) queda fuera y el cielo
+     llega arriba. Entera y centrada, aquí la postal quedaría pequeña y
+     Florencia no alcanzaría a llenar la pantalla al pasar la cámara. */
+  @media (max-aspect-ratio: 6/5) {
+    .intro {
+      --room: clamp(104px, 16svh, 200px);
+      --pw: min(293.6vw, (100svh - var(--room)) * 2.3088);
+      --top: calc(var(--ph) * -0.07);
+      --cx: 0.5166;
+      --mark-y: calc((var(--ph) * 0.84 + 100svh - var(--top)) / 2);
+      --mark-w: min(63vw, var(--pw) * 0.3);
+    }
+  }
+
+  /* Teléfono en vertical (misma condición que el <source> de intro.tsx): basta
+     el recorte, la mitad central del lienzo, que ya trae el cielo hasta arriba. */
+  @media (max-aspect-ratio: 3/4) {
+    .intro {
+      --pw: min(293.6vw, (100svh - var(--room)) * 2.1164);
+      --top: 0px;
+      --paint: 0.25 0 0.75 1;
+    }
+    .intro-plane img,
+    .intro-sheet {
+      left: 25%;
+      width: 50%;
+    }
+    .intro-sheet {
+      -webkit-mask-size:
+        200% var(--strip),
+        100% calc(100% - var(--strip) + 1px);
+      mask-size:
+        200% var(--strip),
+        100% calc(100% - var(--strip) + 1px);
+    }
+  }
+
+  .intro .intro-skip {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    /* Ancho fijo: no se mueve cuando llega la fuente. */
+    width: 84px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid #cdbfa6;
+    background: #f7f4eae6;
+    color: #0e2f44;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    will-change: opacity;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .intro .intro-skip:hover {
+      background: #ebe6d7;
+      border-color: #7a8461;
+    }
+  }
+
+  /* La encuesta sale del papel al final: mientras dura la presentación, sus
+     bloques ya tienen capa propia. */
+  .intro[data-state="loading"] ~ aside,
+  .intro[data-state="playing"] ~ aside,
+  .intro[data-state="loading"] ~ main,
+  .intro[data-state="playing"] ~ main {
+    will-change: opacity;
+  }
+
+  /* Si el guion no llega a arrancar, la capa se retira sola. */
+  .intro[data-state="idle"] {
+    animation: intro-retire 0.4s ease-out 8s forwards;
+  }
+  .intro[data-state="done"] {
+    display: none;
+  }
+}
+
+@keyframes intro-retire {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

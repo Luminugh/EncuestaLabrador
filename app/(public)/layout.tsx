@@ -4,6 +4,7 @@ import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-600.css";
 import "../style.css";
 import Image from "next/image";
+import { Intro } from "../intro/intro";
 
 export const metadata = { title: "Encuesta de satisfacción | Labrador Caffè" };
 
@@ -11,6 +12,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
       <body>
+        <Intro />
         <aside>
           <Image
             src="/florencia.png"

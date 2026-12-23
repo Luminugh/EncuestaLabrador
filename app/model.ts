@@ -6,7 +6,9 @@ export type Question = {
   options?: string[];
 };
 export type Survey = { id: string; revision: number; questions: Question[] };
-export type Answers = Record<string, string | number>;
+/** Una jerarquía se guarda como la lista de sus opciones, de la más a la menos valorada. */
+export type Answers = Record<string, string | number | string[]>;
+export const rankingSize = { min: 3, max: 8 };
 
 export function validQuestions(qs: Question[]) {
   return (
@@ -25,9 +27,10 @@ export function validQuestions(qs: Question[]) {
         typeof q.required === "boolean" &&
         (q.type === "rating" ||
           q.type === "text" ||
-          (q.type === "choice" &&
+          ((q.type === "choice" || q.type === "ranking") &&
             Array.isArray(q.options) &&
-            q.options.length >= 2 &&
+            q.options.length >= (q.type === "ranking" ? rankingSize.min : 2) &&
+            (q.type === "choice" || q.options.length <= rankingSize.max) &&
             new Set(q.options).size === q.options.length &&
             q.options.every(
               (x) => typeof x === "string" && x.trim() && x.length <= 200,
@@ -53,6 +56,13 @@ export function validAnswers(qs: Question[], answers: Answers) {
         Number.isInteger(value) &&
         value >= 1 &&
         value <= 5
+      );
+    if (q.type === "ranking")
+      return (
+        Array.isArray(value) &&
+        value.length === q.options!.length &&
+        value.every((x) => typeof x === "string") &&
+        q.options!.every((o) => value.includes(o))
       );
     if (typeof value !== "string" || value.includes("\0")) return false;
     return q.type === "choice"

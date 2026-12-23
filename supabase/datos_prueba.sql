@@ -36,6 +36,11 @@ select
   'sabor',           greatest(1, least(5, round(4.5 + animo + tropiezo + (random() - 0.5) * 1.6)))::int,
   'ambiente',        greatest(1, least(5, round(4.2 + animo + tropiezo + (random() - 0.5) * 1.6)))::int,
   'pedido', v.pedido,
+  -- Jerarquía: solo si la encuesta activa tiene la pregunta «valorado». La comida y la atención tienden a quedar arriba.
+  'valorado', (select jsonb_agg(o.value order by random() * (case o.value #>> '{}'
+      when 'La comida' then 0.55 when 'La atención' then 0.75 when 'El ambiente' then 1.0 else 1.3 end) + v.n * 0)
+    from jsonb_array_elements(s.questions) q, jsonb_array_elements(q->'options') o(value)
+    where q->>'id' = 'valorado' and q->>'type' = 'ranking'),
   'mejora', case when r_mejora < 0.62 then (array[
     'Tiempo de espera','Aviso de demora','Temperatura','Relación calidad-precio','Espacio entre mesas',
     'Pedido correcto','Porción','Sabor','Trato','Otro'])[1 + floor(power(r_opcion, 1.8) * 10)::int] end,
