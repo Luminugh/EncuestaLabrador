@@ -37,6 +37,13 @@
     "options": ["Sí, a la primera", "Lo corrigieron", "Quedó sin resolver"]
   },
   {
+    "id": "valorado",
+    "type": "ranking",
+    "label": "¿Qué fue lo que más valoraste en Labrador?",
+    "required": true,
+    "options": ["La decoración", "El ambiente", "La comida", "La atención"]
+  },
+  {
     "id": "mejora",
     "type": "choice",
     "label": "¿Qué te gustaría que mejoráramos primero?",

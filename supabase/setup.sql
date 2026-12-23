@@ -66,6 +66,10 @@ begin
    if v is null or not coalesce(case q->>'type'
      when 'rating' then v in ('1','2','3','4','5')
      when 'choice' then jsonb_typeof(v)='string' and (q->'options') @> jsonb_build_array(v)
+     -- Jerarquía: todas las opciones, una vez cada una, en el orden elegido.
+     when 'ranking' then case when jsonb_typeof(v)='array' then
+       jsonb_array_length(v)=jsonb_array_length(q->'options') and (q->'options') @> v and v @> (q->'options')
+       else false end
      when 'text' then jsonb_typeof(v)='string' and length(v#>>'{}')<=1000 and (q->>'required'='false' or trim(v#>>'{}')<>'')
      else false end,false) then raise exception 'Respuesta inválida'; end if;
  end loop;
@@ -112,6 +116,7 @@ select 'visita-v2', not exists (select from public.surveys where active), $json$
   {"id":"sabor","type":"rating","label":"El sabor de lo que probaste","required":true},
   {"id":"ambiente","type":"rating","label":"El ambiente de Labrador","required":true},
   {"id":"pedido","type":"choice","label":"¿Tu pedido llegó tal como lo pediste?","required":true,"options":["Sí, a la primera","Lo corrigieron","Quedó sin resolver"]},
+  {"id":"valorado","type":"ranking","label":"¿Qué fue lo que más valoraste en Labrador?","required":true,"options":["La decoración","El ambiente","La comida","La atención"]},
   {"id":"mejora","type":"choice","label":"¿Qué te gustaría que mejoráramos primero?","required":false,"options":["Tiempo de espera","Aviso de demora","Trato","Pedido correcto","Sabor","Temperatura","Porción","Relación calidad-precio","Espacio entre mesas","Otro"]},
   {"id":"comentario","type":"text","label":"Si pudiéramos cambiar una sola cosa para tu próxima visita, ¿cuál sería?","required":false}
 ]

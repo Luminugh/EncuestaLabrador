@@ -11,6 +11,12 @@ try {
   page.setDefaultTimeout(8000);
   await page.goto("http://localhost:3245");
   await page.waitForLoadState("networkidle");
+  // La presentación de entrada tapa la encuesta unos segundos.
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#intro[data-state="done"]') &&
+      !document.getAnimations().some((a) => a.id.startsWith("intro")),
+  );
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
@@ -39,6 +45,33 @@ try {
   await next();
   await page.getByText("Lo corrigieron").click();
   await next();
+  // Jerarquía: no se avanza con el orden a medias y se guarda el orden tocado.
+  const tiles = page.locator(".tile");
+  const shown = await tiles.locator("span:last-child").allTextContents();
+  assert.equal(shown.length, 4);
+  await next();
+  await page.getByText("Toca las opciones en orden para continuar.").waitFor();
+  await tiles.nth(3).click();
+  await tiles.nth(1).click();
+  await next();
+  await page.getByText("Te falta ordenar 2 opciones.").waitFor();
+  // Al quitar la primera, la siguiente sube a su puesto.
+  await tiles.nth(3).click();
+  assert.equal(await tiles.nth(1).locator(".place").textContent(), "1");
+  await tiles.nth(0).focus();
+  await page.keyboard.press("Enter");
+  await tiles.nth(2).click();
+  await tiles.nth(3).click();
+  const ranked = [shown[1], shown[0], shown[2], shown[3]];
+  await next();
+  await back();
+  assert.deepEqual(await tiles.locator(".place").allTextContents(), [
+    "2",
+    "1",
+    "3",
+    "4",
+  ]);
+  await next();
   await page.getByText("Tiempo de espera").click();
   await page.getByText("Quitar selección").click();
   await page.getByText("Omitir").click();
@@ -58,6 +91,7 @@ try {
     sabor: 5,
     ambiente: 5,
     pedido: "Lo corrigieron",
+    valorado: ranked,
     mejora: "Otro",
     comentario: "prueba",
   });
@@ -72,6 +106,11 @@ try {
     await post({ ...data, answers: { ...data.answers, pedido: "no" } }),
     400,
   );
+  for (const valorado of [ranked.slice(1), [...ranked.slice(1), ranked[1]]])
+    assert.equal(
+      await post({ ...data, answers: { ...data.answers, valorado } }),
+      400,
+    );
   assert.equal(await post({ ...data, revision: 0 }), 409);
   delete data.answers.mejora;
   delete data.answers.comentario;

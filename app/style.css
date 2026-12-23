@@ -12,6 +12,7 @@ body {
   grid-template-columns: 42% 1fr;
   min-height: 100svh;
   accent-color: #0e2f44;
+  -webkit-tap-highlight-color: transparent;
 }
 ::selection {
   background: #d8c3a0;
@@ -170,9 +171,11 @@ input {
   height: 100%;
   cursor: pointer;
 }
-label:hover {
-  background: #ebe6d7;
-  border-color: #7a8461;
+@media (hover: hover) and (pointer: fine) {
+  label:hover {
+    background: #ebe6d7;
+    border-color: #7a8461;
+  }
 }
 label:has(:checked) {
   background: #0e2f44;
@@ -207,8 +210,10 @@ button {
   gap: 24px;
   transition: background 0.2s;
 }
-button:hover {
-  background: #102538;
+@media (hover: hover) and (pointer: fine) {
+  button:hover {
+    background: #102538;
+  }
 }
 button:disabled {
   opacity: 0.65;
@@ -275,8 +280,8 @@ textarea {
   strong,
   .meta span,
   form strong {
-    font-size: 10px;
-    letter-spacing: 0.12em;
+    font-size: clamp(11px, 3.3vw, 12px);
+    letter-spacing: 0.1em;
   }
   .track {
     margin-top: 13px;
@@ -306,7 +311,7 @@ textarea {
     padding: 0 16px;
     min-height: 50px;
     gap: 12px;
-    font-size: 11px;
+    font-size: clamp(11px, 3.3vw, 12px);
   }
   .actions {
     margin-top: 26px;
@@ -395,6 +400,18 @@ footer::after {
   form {
     animation: arrive 0.32s ease-out;
   }
+  label,
+  button {
+    transition:
+      background 0.2s,
+      color 0.2s,
+      border-color 0.2s,
+      transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  label:active,
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
   label svg {
     transition: transform 0.2s ease-out;
   }
@@ -412,5 +429,149 @@ footer::after {
   label,
   button {
     transition: none;
+  }
+}
+
+/* Jerarquía: cuadritos que se tocan en orden de preferencia. */
+.rank {
+  margin-top: 22px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tiles.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rank .tile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 11px 12px 12px;
+  border: 1px solid #cdbfa6;
+  border-radius: 7px;
+  background: #fffdf5;
+  color: #0e2f44;
+  font:
+    400 16px/1.25 "DM Sans",
+    sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  text-decoration: none;
+  text-transform: none;
+}
+.tiles.single .tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 60px;
+}
+.tile span:last-child {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.rank .tile[aria-pressed="true"] {
+  background: #0e2f44;
+  border-color: #0e2f44;
+  color: #f7f4ea;
+}
+.place {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px dashed #a3967c;
+  border-radius: 50%;
+}
+.tile[aria-pressed="true"] .place {
+  border: 1px solid #d8c3a0;
+}
+.place b {
+  font:
+    italic 500 22px/1 "Cormorant Garamond",
+    Georgia,
+    serif;
+  font-variant-numeric: lining-nums;
+  color: #d8c3a0;
+}
+.rank-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 14px;
+  margin-top: 12px;
+  min-height: 44px;
+}
+.rank-foot p {
+  margin: 0;
+  font-size: 14px;
+}
+.rank .restart {
+  font-size: 14px;
+  text-underline-offset: 3px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rank .tile:not([aria-pressed="true"]):hover {
+    background: #ebe6d7;
+    border-color: #7a8461;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .place b {
+    animation: place 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+@keyframes place {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* Teléfonos: el marco se encoge con el alto disponible (svh no cambia al
+   desplazar), para que la respuesta y el botón entren sin mover la página. */
+@media (max-width: 760px) {
+  aside {
+    height: clamp(84px, min(18svh, 40svh - 172px), 180px);
+  }
+  .brand {
+    width: clamp(68px, min(15svh, 40svh - 188px), 130px);
+  }
+  section {
+    padding: clamp(16px, 6svh - 22px, 25px) 0;
+    gap: clamp(16px, 6svh - 22px, 24px);
+  }
+  .olive {
+    width: clamp(60px, 12svh - 16px, 78px);
+  }
+  .actions {
+    margin-top: clamp(20px, 4svh - 5px, 26px);
+  }
+  textarea {
+    min-height: clamp(104px, 20svh - 10px, 130px);
+  }
+  .rank {
+    margin-top: clamp(14px, 3svh - 4px, 22px);
+  }
+  .rank .tile {
+    min-height: clamp(72px, 11svh + 6px, 88px);
+    gap: clamp(5px, 3svh - 14px, 10px);
+    padding-block: clamp(8px, 2svh - 5px, 11px) clamp(9px, 2svh - 4px, 12px);
   }
 }

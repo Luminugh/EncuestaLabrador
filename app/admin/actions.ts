@@ -82,7 +82,7 @@ export async function updateSurvey(
     type: q.type,
     label: typeof q.label === "string" ? q.label.trim() : q.label,
     required: q.required,
-    ...(q.type === "choice"
+    ...(q.type === "choice" || q.type === "ranking"
       ? {
           options: Array.isArray(q.options)
             ? q.options.map((o) => (typeof o === "string" ? o.trim() : o))

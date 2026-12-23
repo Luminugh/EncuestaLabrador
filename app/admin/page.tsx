@@ -147,6 +147,55 @@ function Choice({ c }: { c: Card }) {
   );
 }
 
+function Ranking({ c }: { c: Card }) {
+  const size = c.q.options?.length ?? c.ranks.length;
+  return (
+    <article className="card">
+      <h3>{c.q.label}</h3>
+      <Notes c={c} />
+      <table className="bars">
+        <thead>
+          <tr>
+            <th scope="col">De más a menos valorada</th>
+            <th
+              scope="col"
+              title="Respuestas que pusieron la opción en primer lugar"
+            >
+              1.er lugar
+            </th>
+            <th
+              scope="col"
+              title={
+                "Puesto medio: 1 es siempre primera y " +
+                size +
+                " siempre última"
+              }
+            >
+              Puesto
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.ranks.map((r) => (
+            <tr key={r.label}>
+              <th scope="row">
+                {r.label}
+                {r.retired && <small> (opción retirada)</small>}
+                <i style={{ width: r.score * 100 + "%" }} />
+              </th>
+              <td>{r.count ? pct(r.first) : "—"}</td>
+              <td>
+                {r.mean === null ? "—" : num(r.mean)}
+                {r.mean !== null && <small> de {size}</small>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </article>
+  );
+}
+
 function Comments({ c }: { c: Card }) {
   const quote = (m: Card["comments"][number], i: number) => (
     <blockquote key={i}>
@@ -194,6 +243,7 @@ function Comments({ c }: { c: Card }) {
 function Detail({ cards }: { cards: Card[] }) {
   const ratings = cards.filter((c) => c.q.type === "rating");
   const choices = cards.filter((c) => c.q.type === "choice");
+  const rankings = cards.filter((c) => c.q.type === "ranking");
   const texts = cards.filter((c) => c.q.type === "text");
   return (
     <>
@@ -224,6 +274,16 @@ function Detail({ cards }: { cards: Card[] }) {
           <div className="cards">
             {choices.map((c) => (
               <Choice key={c.key} c={c} />
+            ))}
+          </div>
+        </section>
+      )}
+      {rankings.length > 0 && (
+        <section>
+          <h2>Jerarquías</h2>
+          <div className="cards">
+            {rankings.map((c) => (
+              <Ranking key={c.key} c={c} />
             ))}
           </div>
         </section>
