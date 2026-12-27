@@ -1,32 +1,38 @@
 [
   {
+    "id": "mozo",
+    "type": "staff",
+    "label": "¿Quién te atendió hoy?",
+    "required": false,
+    "options": ["Gianpiere", "Walter", "Jota", "José", "Marco", "Rosa"]
+  },
+  {
+    "id": "amabilidad",
+    "type": "rating",
+    "label": "La amabilidad de {nombre}",
+    "required": true
+  },
+  {
     "id": "espera_pedido",
     "type": "rating",
-    "label": "La espera hasta que tomamos tu pedido",
+    "label": "La rapidez de {nombre} al tomar tu pedido",
     "required": true
+  },
+  {
+    "id": "pendiente",
+    "type": "choice",
+    "label": "¿Estuvo {nombre} pendiente de tu mesa?",
+    "required": true,
+    "options": [
+      "Sí, todo el tiempo",
+      "Solo a ratos",
+      "Tuve que llamar varias veces"
+    ]
   },
   {
     "id": "espera_servicio",
     "type": "rating",
     "label": "La espera desde que pediste hasta que te servimos",
-    "required": true
-  },
-  {
-    "id": "amabilidad",
-    "type": "rating",
-    "label": "La amabilidad de nuestro equipo",
-    "required": true
-  },
-  {
-    "id": "sabor",
-    "type": "rating",
-    "label": "El sabor de lo que probaste",
-    "required": true
-  },
-  {
-    "id": "ambiente",
-    "type": "rating",
-    "label": "El ambiente de Labrador",
     "required": true
   },
   {
@@ -37,6 +43,42 @@
     "options": ["Sí, a la primera", "Lo corrigieron", "Quedó sin resolver"]
   },
   {
+    "id": "sabor",
+    "type": "rating",
+    "label": "El sabor de lo que probaste",
+    "required": true
+  },
+  {
+    "id": "temperatura",
+    "type": "rating",
+    "label": "La temperatura de lo que te servimos",
+    "required": true
+  },
+  {
+    "id": "carta",
+    "type": "rating",
+    "label": "La variedad de la carta",
+    "required": true
+  },
+  {
+    "id": "ambiente",
+    "type": "rating",
+    "label": "El ambiente: música, luz y comodidad",
+    "required": true
+  },
+  {
+    "id": "limpieza",
+    "type": "rating",
+    "label": "La limpieza del local",
+    "required": true
+  },
+  {
+    "id": "precio",
+    "type": "rating",
+    "label": "Lo que recibiste por lo que pagaste",
+    "required": true
+  },
+  {
     "id": "valorado",
     "type": "ranking",
     "label": "¿Qué fue lo que más valoraste en Labrador?",
@@ -44,22 +86,11 @@
     "options": ["La decoración", "El ambiente", "La comida", "La atención"]
   },
   {
-    "id": "mejora",
+    "id": "volver",
     "type": "choice",
-    "label": "¿Qué te gustaría que mejoráramos primero?",
-    "required": false,
-    "options": [
-      "Tiempo de espera",
-      "Aviso de demora",
-      "Trato",
-      "Pedido correcto",
-      "Sabor",
-      "Temperatura",
-      "Porción",
-      "Relación calidad-precio",
-      "Espacio entre mesas",
-      "Otro"
-    ]
+    "label": "¿Volverías a Labrador?",
+    "required": true,
+    "options": ["Sí, seguro", "Tal vez", "No por ahora"]
   },
   {
     "id": "comentario",

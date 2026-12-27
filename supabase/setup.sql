@@ -66,6 +66,8 @@ begin
    if v is null or not coalesce(case q->>'type'
      when 'rating' then v in ('1','2','3','4','5')
      when 'choice' then jsonb_typeof(v)='string' and (q->'options') @> jsonb_build_array(v)
+     -- Personal: uno de los nombres de la lista.
+     when 'staff' then jsonb_typeof(v)='string' and (q->'options') @> jsonb_build_array(v)
      -- Jerarquía: todas las opciones, una vez cada una, en el orden elegido.
      when 'ranking' then case when jsonb_typeof(v)='array' then
        jsonb_array_length(v)=jsonb_array_length(q->'options') and (q->'options') @> v and v @> (q->'options')
@@ -107,17 +109,25 @@ create policy admin_read_responses on public.responses for select to authenticat
  using (exists (select from public.survey_admins));
 
 -- 5. Encuesta inicial ----------------------------------------------------------
+-- Solo para una instalación nueva: si la encuesta ya existe no se toca. Para poner
+-- estas preguntas en una que ya funciona, ejecuta después supabase/preguntas.sql.
 insert into public.surveys(id, active, questions)
 select 'visita-v2', not exists (select from public.surveys where active), $json$
 [
-  {"id":"espera_pedido","type":"rating","label":"La espera hasta que tomamos tu pedido","required":true},
+  {"id":"mozo","type":"staff","label":"¿Quién te atendió hoy?","required":false,"options":["Gianpiere","Walter","Jota","José","Marco","Rosa"]},
+  {"id":"amabilidad","type":"rating","label":"La amabilidad de {nombre}","required":true},
+  {"id":"espera_pedido","type":"rating","label":"La rapidez de {nombre} al tomar tu pedido","required":true},
+  {"id":"pendiente","type":"choice","label":"¿Estuvo {nombre} pendiente de tu mesa?","required":true,"options":["Sí, todo el tiempo","Solo a ratos","Tuve que llamar varias veces"]},
   {"id":"espera_servicio","type":"rating","label":"La espera desde que pediste hasta que te servimos","required":true},
-  {"id":"amabilidad","type":"rating","label":"La amabilidad de nuestro equipo","required":true},
-  {"id":"sabor","type":"rating","label":"El sabor de lo que probaste","required":true},
-  {"id":"ambiente","type":"rating","label":"El ambiente de Labrador","required":true},
   {"id":"pedido","type":"choice","label":"¿Tu pedido llegó tal como lo pediste?","required":true,"options":["Sí, a la primera","Lo corrigieron","Quedó sin resolver"]},
+  {"id":"sabor","type":"rating","label":"El sabor de lo que probaste","required":true},
+  {"id":"temperatura","type":"rating","label":"La temperatura de lo que te servimos","required":true},
+  {"id":"carta","type":"rating","label":"La variedad de la carta","required":true},
+  {"id":"ambiente","type":"rating","label":"El ambiente: música, luz y comodidad","required":true},
+  {"id":"limpieza","type":"rating","label":"La limpieza del local","required":true},
+  {"id":"precio","type":"rating","label":"Lo que recibiste por lo que pagaste","required":true},
   {"id":"valorado","type":"ranking","label":"¿Qué fue lo que más valoraste en Labrador?","required":true,"options":["La decoración","El ambiente","La comida","La atención"]},
-  {"id":"mejora","type":"choice","label":"¿Qué te gustaría que mejoráramos primero?","required":false,"options":["Tiempo de espera","Aviso de demora","Trato","Pedido correcto","Sabor","Temperatura","Porción","Relación calidad-precio","Espacio entre mesas","Otro"]},
+  {"id":"volver","type":"choice","label":"¿Volverías a Labrador?","required":true,"options":["Sí, seguro","Tal vez","No por ahora"]},
   {"id":"comentario","type":"text","label":"Si pudiéramos cambiar una sola cosa para tu próxima visita, ¿cuál sería?","required":false}
 ]
 $json$::jsonb
