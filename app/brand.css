@@ -1,0 +1,69 @@
+/* La foto de Florencia y el logo de Labrador: columna fija en escritorio y
+   franja superior en teléfonos. */
+aside {
+  /* Ancho al que se pinta la foto (2:3) para llenar la columna. */
+  --photo: max(42vw, 100svh * 2 / 3);
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #102538;
+}
+/* La foto entera, aunque sobresalga: lo de dentro se coloca sobre la obra y no
+   sobre la ventana, así que el logo sigue en su trozo de cielo. */
+.photo {
+  position: absolute;
+  top: calc((100svh - var(--photo) * 1.5) * 0.15);
+  left: 50%;
+  width: var(--photo);
+  aspect-ratio: 2 / 3;
+  transform: translateX(-50%);
+}
+/* El azul noche de los bordes baja por el cielo y se va antes de la cúpula. */
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #10253880 8%,
+    #10253880 20%,
+    #10253866 29%,
+    #10253800 42%
+  );
+}
+/* Entre la clave del arco y la linterna de la cúpula. */
+.brand {
+  position: absolute;
+  z-index: 1;
+  top: 11.4%;
+  left: 47.9%;
+  width: 26.4%;
+  height: auto;
+  transform: translateX(-50%);
+}
+@media (max-width: 760px) {
+  aside {
+    /* El alto cede con la pantalla (svh no cambia al desplazar), para que la
+       respuesta y el botón entren sin mover la página. */
+    --strip: clamp(84px, min(18svh, 40svh - 172px), 180px);
+    /* La foto crece con la franja: el campanario queda a la derecha del logo. */
+    --photo: max(100vw, var(--strip) * 3.4 + 80px);
+    position: relative;
+    height: var(--strip);
+  }
+  /* La franja empieza justo encima de la linterna. */
+  .photo {
+    top: 0;
+    left: 0;
+    transform: translateY(-29.6%);
+  }
+  .photo::after {
+    background: linear-gradient(90deg, #10253899, #10253899 24%, #10253800 52%);
+  }
+  .brand {
+    top: calc(29.6% + var(--strip) / 2);
+    left: 5vw;
+    width: calc(var(--strip) * 0.9);
+    transform: translateY(-50%);
+  }
+}
