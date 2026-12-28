@@ -62,7 +62,7 @@ export default function Shell({
       <header className="bar">
         <div className="bar-inner">
           <Link className="brand-name" href="/admin">
-            <img src="/labrador.png" width="40" height="40" alt="" />
+            <img src="/labrador.svg" width="56" height="56" alt="" />
             Labrador Caffè
           </Link>
           <nav aria-label="Administración">

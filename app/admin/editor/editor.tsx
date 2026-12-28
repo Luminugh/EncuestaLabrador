@@ -2,7 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import Face from "../../face";
 import { updateSurvey } from "../actions";
-import { rankingSize, type Question, type Survey } from "../../model";
+import {
+  listed,
+  nameMark,
+  pieces,
+  rankingSize,
+  staffFor,
+  wording,
+  type Question,
+  type Survey,
+} from "../../model";
 
 const types = [
   { type: "rating", name: "Valoración", hint: "Nota del 1 al 5 con caritas" },
@@ -21,14 +30,20 @@ const types = [
     name: "Texto libre",
     hint: "Comentario escrito por el visitante",
   },
+  {
+    type: "staff",
+    name: "Mozo",
+    hint: "Elegir quién atendió; las preguntas que siguen pueden nombrarlo",
+  },
 ];
-const listed = (type: string) => type === "choice" || type === "ranking";
 const sizeOf = (type: string) =>
   type === "ranking" ? rankingSize : { min: 2, max: 30 };
 const typeName = (type: string) =>
   types.find((t) => t.type === type)?.name ?? type;
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
+const heading = (q: Question) =>
+  wording(q.label.trim()) || "Pregunta sin título";
 const newId = () =>
   "p_" + Math.random().toString(36).slice(2, 10).padEnd(8, "0");
 
@@ -40,20 +55,28 @@ function review(qs: Question[]) {
     if (!q.label.trim()) list.push("Escribe la pregunta.");
     if (listed(q.type)) {
       const options = (q.options ?? []).map((o) => o.trim());
+      const filled = options.filter(Boolean);
+      const staff = q.type === "staff";
       if (options.some((o) => !o))
-        list.push("Completa o elimina las opciones vacías.");
-      if (options.filter(Boolean).length < sizeOf(q.type).min)
+        list.push(
+          staff
+            ? "Completa o elimina los nombres vacíos."
+            : "Completa o elimina las opciones vacías.",
+        );
+      if (filled.length < sizeOf(q.type).min)
         list.push(
           q.type === "ranking"
             ? "Una jerarquía necesita al menos tres opciones."
-            : "Añade al menos dos opciones.",
+            : staff
+              ? "Añade al menos dos nombres."
+              : "Añade al menos dos opciones.",
         );
       if (options.length > sizeOf(q.type).max)
         list.push(
           "Una jerarquía admite hasta ocho opciones: con más, ordenarlas en el teléfono se hace pesado.",
         );
-      if (new Set(options).size !== options.length)
-        list.push("Hay opciones repetidas.");
+      if (new Set(filled).size !== filled.length)
+        list.push(staff ? "Hay nombres repetidos." : "Hay opciones repetidas.");
     }
     if (list.length) issues.set(q.id, list);
   }
@@ -76,16 +99,15 @@ const icons = {
   plus: "M10 4v12M4 10h12",
 };
 
-function Preview({
-  q,
-  index,
-  total,
-}: {
-  q: Question;
-  index: number;
-  total: number;
-}) {
-  const title = q.label.trim() || "Escribe la pregunta";
+function Preview({ qs, index }: { qs: Question[]; index: number }) {
+  const q = qs[index];
+  const total = qs.length;
+  // Se lee con el primer nombre de la lista, a modo de ejemplo.
+  const name = staffFor(qs, index)
+    ?.options?.find((o) => o.trim())
+    ?.trim();
+  const parts = pieces(q.label.trim() || "Escribe la pregunta", name);
+  const title = parts.join("");
   const cut = title.lastIndexOf(" ") + 1;
   return (
     <div className="preview" aria-hidden="true">
@@ -97,11 +119,17 @@ function Preview({
       <small>
         Pregunta {String(index + 1).padStart(2, "0")} de{" "}
         {String(total).padStart(2, "0")}
-        {!q.required && " · Opcional"}
+        {!q.required && q.type !== "staff" && " · Opcional"}
       </small>
       <p className="preview-title">
-        {title.slice(0, cut)}
-        <em>{title.slice(cut)}</em>
+        {parts.length > 1 ? (
+          parts.map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
+        ) : (
+          <>
+            {title.slice(0, cut)}
+            <em>{title.slice(cut)}</em>
+          </>
+        )}
       </p>
       {q.type === "rating" && (
         <>
@@ -124,6 +152,22 @@ function Preview({
           {(q.options ?? []).map((o, i) => (
             <span key={i}>{o.trim() || "Opción " + (i + 1)}</span>
           ))}
+        </div>
+      )}
+      {q.type === "staff" && (
+        <div className="preview-names">
+          {(q.options ?? []).map((o, i) => (
+            <span key={i}>
+              <i />
+              {o.trim() || "Nombre " + (i + 1)}
+            </span>
+          ))}
+          {!q.required && (
+            <span className="unknown">
+              <i />
+              No sé su nombre
+            </span>
+          )}
         </div>
       )}
       {q.type === "ranking" && (
@@ -193,7 +237,16 @@ export default function Editor(props: Survey) {
     setQs((all) =>
       all.map((x) => {
         if (x.id !== id) return x;
-        const { options, ...rest } = x;
+        const { options, ...other } = x;
+        // Quien no sepa el nombre debe poder seguir. Al dejar de ser de mozo, la
+        // pregunta vuelve a ser obligatoria o no como estaba publicada.
+        const required =
+          type === "staff"
+            ? false
+            : x.type === "staff"
+              ? (saved.find((s) => s.id === id)?.required ?? type !== "text")
+              : x.required;
+        const rest = { ...other, required };
         if (!listed(type)) return { ...rest, type };
         // Se conservan las opciones escritas y se completan hasta el mínimo del tipo.
         const next = [...(options ?? [])];
@@ -207,7 +260,8 @@ export default function Editor(props: Survey) {
       id: newId(),
       type,
       label: "",
-      required: type !== "text",
+      // Quien no sepa el nombre debe poder seguir.
+      required: type !== "text" && type !== "staff",
       ...(listed(type)
         ? { options: Array<string>(sizeOf(type).min).fill("") }
         : {}),
@@ -225,9 +279,7 @@ export default function Editor(props: Survey) {
     next.splice(at, 0, item);
     setNotice("");
     setQs(next);
-    say(
-      `«${item.label || "Pregunta sin título"}» ahora es la pregunta ${at + 1} de ${next.length}.`,
-    );
+    say(`«${heading(item)}» ahora es la pregunta ${at + 1} de ${next.length}.`);
   };
   const remove = (index: number) => {
     const q = qs[index];
@@ -235,6 +287,24 @@ export default function Editor(props: Survey) {
     setQs(qs.filter((x) => x.id !== q.id));
     setOpen(qs[index + 1]?.id ?? qs[index - 1]?.id ?? null);
     say("Pregunta eliminada.");
+  };
+  // Escribe {nombre} donde esté el cursor, con los espacios que falten.
+  const insertName = (q: Question) => {
+    const field = list.current?.querySelector<HTMLTextAreaElement>(
+      `[data-id="${q.id}"] textarea`,
+    );
+    if (!field) return;
+    const before = q.label.slice(0, field.selectionStart);
+    const after = q.label.slice(field.selectionEnd);
+    const start =
+      before + (/[\p{L}\d,;:.]$/u.test(before) ? " " : "") + nameMark;
+    const label = start + (/^[\p{L}\d]/u.test(after) ? " " : "") + after;
+    if (label.length > 400) return;
+    edit(q.id, { label });
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(start.length, start.length);
+    });
   };
   const options = (q: Question, next: string[], focus?: number) => {
     edit(q.id, { options: next });
@@ -265,6 +335,11 @@ export default function Editor(props: Survey) {
     qs.filter((q) => saved.some((s) => s.id === q.id)).map((q) => q.id),
     saved.filter((s) => qs.some((q) => q.id === s.id)).map((s) => s.id),
   );
+
+  // Preguntas con {nombre} que se han quedado sin una de mozo delante.
+  const unnamed = qs.filter(
+    (q, i) => q.label.includes(nameMark) && !staffFor(qs, i),
+  ).length;
 
   const ask = () => {
     setChecked(true);
@@ -340,6 +415,11 @@ export default function Editor(props: Survey) {
               const problems =
                 checked || !expanded ? issues.get(q.id) : undefined;
               const size = sizeOf(q.type);
+              const staff = q.type === "staff";
+              // Solo se puede nombrar a alguien si antes se preguntó quién atendió.
+              const source = qs.slice(0, i).findLast((x) => x.type === "staff");
+              const marked = q.label.includes(nameMark);
+              const sample = source?.options?.find((o) => o.trim())?.trim();
               return (
                 <li
                   key={q.id}
@@ -406,7 +486,17 @@ export default function Editor(props: Survey) {
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <span className="q-label">
-                        {q.label.trim() || "Pregunta sin título"}
+                        {source && marked
+                          ? pieces(q.label.trim(), "nombre").map((part, k) =>
+                              k % 2 ? (
+                                <span key={k} className="name-mark">
+                                  {part}
+                                </span>
+                              ) : (
+                                part
+                              ),
+                            )
+                          : heading(q)}
                       </span>
                       <span className="q-meta">
                         {typeName(q.type)} ·{" "}
@@ -424,10 +514,55 @@ export default function Editor(props: Survey) {
                         rows={1}
                         maxLength={400}
                         value={q.label}
-                        placeholder="Por ejemplo: La rapidez con la que te atendimos"
+                        placeholder={
+                          staff
+                            ? "Por ejemplo: ¿Quién te atendió hoy?"
+                            : "Por ejemplo: La rapidez con la que te atendimos"
+                        }
                         aria-invalid={checked && !q.label.trim()}
+                        aria-describedby={
+                          (source && !staff) || marked
+                            ? "name-" + q.id
+                            : undefined
+                        }
                         onChange={(e) => edit(q.id, { label: e.target.value })}
                       />
+                      {((source && !staff) || marked) && (
+                        <div className="name-help">
+                          {source && !staff && !marked && (
+                            <button type="button" onClick={() => insertName(q)}>
+                              <Icon d={icons.plus} /> Insertar el nombre
+                            </button>
+                          )}
+                          <p className="hint" id={"name-" + q.id}>
+                            {!source ? (
+                              <>
+                                {nameMark} solo se cambia por un nombre si antes
+                                hay una pregunta de tipo Mozo. Ahora se leerá: «
+                                {heading(q)}».
+                              </>
+                            ) : marked ? (
+                              <>
+                                {nameMark} es el lugar del nombre de quien
+                                atendió.{" "}
+                                {sample && (
+                                  <>
+                                    Si eligen a {sample}: «
+                                    {wording(q.label.trim(), sample)}».{" "}
+                                  </>
+                                )}
+                                Si no eligen a nadie: «{heading(q)}».
+                              </>
+                            ) : (
+                              <>
+                                Añade {nameMark} al texto y la encuesta dirá ahí
+                                el nombre de quien atendió. Así sabrás qué
+                                opinan de cada persona.
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      )}
 
                       <fieldset className="types">
                         <legend>Tipo de respuesta</legend>
@@ -456,7 +591,7 @@ export default function Editor(props: Survey) {
 
                       {listed(q.type) && (
                         <fieldset className="options">
-                          <legend>Opciones</legend>
+                          <legend>{staff ? "Nombres" : "Opciones"}</legend>
                           {(q.options ?? []).map((o, k) => (
                             <div key={k}>
                               <i aria-hidden="true" />
@@ -464,8 +599,12 @@ export default function Editor(props: Survey) {
                                 data-option={k}
                                 value={o}
                                 maxLength={200}
-                                aria-label={"Opción " + (k + 1)}
-                                placeholder={"Opción " + (k + 1)}
+                                aria-label={
+                                  (staff ? "Nombre " : "Opción ") + (k + 1)
+                                }
+                                placeholder={
+                                  (staff ? "Nombre " : "Opción ") + (k + 1)
+                                }
                                 enterKeyHint="next"
                                 onChange={(e) =>
                                   options(
@@ -506,7 +645,12 @@ export default function Editor(props: Survey) {
                               <button
                                 type="button"
                                 className="icon"
-                                aria-label={"Eliminar la opción " + (k + 1)}
+                                aria-label={
+                                  (staff
+                                    ? "Eliminar el nombre "
+                                    : "Eliminar la opción ") +
+                                  (k + 1)
+                                }
                                 disabled={q.options!.length <= size.min}
                                 onClick={() =>
                                   options(
@@ -531,14 +675,32 @@ export default function Editor(props: Survey) {
                               )
                             }
                           >
-                            <Icon d={icons.plus} /> Añadir opción
+                            <Icon d={icons.plus} />{" "}
+                            {staff ? "Añadir nombre" : "Añadir opción"}
                           </button>
                           <p className="hint">
                             {q.type === "ranking" &&
                               "Entre tres y ocho opciones del mismo tema. Cada visitante las ve en un orden distinto y toca primero la que más valora. "}
-                            Pulsa Intro para añadir la siguiente opción.
+                            {staff
+                              ? "Pulsa Intro para añadir el siguiente nombre. Si quitas o cambias uno, sus visitas se conservan en los resultados con el nombre anterior."
+                              : "Pulsa Intro para añadir la siguiente opción."}
                           </p>
                         </fieldset>
+                      )}
+
+                      {staff && !q.required && (
+                        <p className="hint">
+                          Como no es obligatoria, la encuesta ofrecerá al final
+                          «No sé su nombre». Esa visita queda sin nombre y las
+                          preguntas que lo usan se leen en neutro.
+                        </p>
+                      )}
+                      {staff && q.required && (
+                        <p className="hint">
+                          Al ser obligatoria, la encuesta no ofrece «No sé su
+                          nombre»: quien no lo sepa tendrá que elegir a alguien
+                          al azar.
+                        </p>
                       )}
 
                       {problems && (
@@ -619,7 +781,7 @@ export default function Editor(props: Survey) {
 
           {removed && (
             <p className="undo" role="status">
-              Eliminaste «{removed.q.label.trim() || "Pregunta sin título"}».
+              Eliminaste «{heading(removed.q)}».
               <button
                 type="button"
                 onClick={() => {
@@ -660,11 +822,7 @@ export default function Editor(props: Survey) {
         {selected && (
           <aside className="preview-pane" aria-label="Vista previa">
             <h2>Así la verá el visitante</h2>
-            <Preview
-              q={selected}
-              index={qs.indexOf(selected)}
-              total={qs.length}
-            />
+            <Preview qs={qs} index={qs.indexOf(selected)} />
           </aside>
         )}
       </div>
@@ -742,6 +900,13 @@ export default function Editor(props: Survey) {
             ? "; las de preguntas eliminadas o con otro tipo quedan en «Preguntas retiradas» del panel."
             : " y los resultados siguen acumulándose pregunta por pregunta."}
         </p>
+        {unnamed > 0 && (
+          <p>
+            {unnamed === 1 ? "1 pregunta usa " : unnamed + " preguntas usan "}
+            {nameMark} sin una de tipo Mozo antes. Se leerá «quien te atendió» y
+            lo que respondan no contará por persona.
+          </p>
+        )}
         <form method="dialog">
           <button value="cancel" className="secondary" autoFocus>
             Seguir editando

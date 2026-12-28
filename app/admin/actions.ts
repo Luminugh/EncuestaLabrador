@@ -12,7 +12,7 @@ import {
 } from "./session";
 import { saveQuestions } from "./store";
 import { isDemo } from "../data";
-import { validQuestions, type Question } from "../model";
+import { listed, validQuestions, type Question } from "../model";
 
 export async function login(form: FormData) {
   if (isDemo()) redirect("/admin");
@@ -82,7 +82,7 @@ export async function updateSurvey(
     type: q.type,
     label: typeof q.label === "string" ? q.label.trim() : q.label,
     required: q.required,
-    ...(q.type === "choice" || q.type === "ranking"
+    ...(listed(q.type)
       ? {
           options: Array.isArray(q.options)
             ? q.options.map((o) => (typeof o === "string" ? o.trim() : o))
