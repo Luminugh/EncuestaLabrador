@@ -127,13 +127,11 @@ function sample(): Entry[] {
     "La decoración": 1.3,
   };
   const base: Record<string, number> = {
+    espera_pedido: 3.9,
     espera_servicio: 3.3,
+    amabilidad: 4.7,
     sabor: 4.5,
-    temperatura: 4.1,
-    carta: 3.8,
     ambiente: 4.2,
-    limpieza: 4.6,
-    precio: 3.9,
   };
   const notes = [
     "La espera fue larga, casi veinte minutos para un café.",
@@ -155,54 +153,29 @@ function sample(): Entry[] {
   };
   const now = Date.now();
   const rows: Entry[] = [];
-  const score = (value: number) =>
-    Math.min(5, Math.max(1, Math.round(value + (random() - 0.5) * 1.6)));
-  // Los nombres son de personas reales: cada tanda da una visita a cada una, y dos
-  // sin nombre, con las mismas notas ligadas. Así nadie sale mejor ni peor parado.
-  const team = byId("mozo").options!;
-  const size = team.length + 2;
-  const rounds = 21;
-  let mood = 0;
-  let linked: Answers = {};
-  for (let i = 0; i < rounds * size; i++) {
-    if (i % size === 0) {
-      mood = (random() + random() + random() - 1.5) * 1.2;
-      linked = {
-        amabilidad: score(4.5 + mood),
-        espera_pedido: score(3.9 + mood),
-        pendiente: pick(byId("pendiente").options!, [68, 22, 10]),
-      };
-    }
-    // Ninguna tanda cruza los cortes de 7 y 30 días: el reparto vale en cada periodo.
-    const at = (i + random()) / size;
-    const age =
-      at < 2
-        ? at * 3.5
-        : at < 10
-          ? 7 + ((at - 2) * 23) / 8
-          : 30 + ((at - 10) * 30) / 11;
-    const own = mood + (random() - 0.5) * 1.6;
+  for (let i = 0; i < 164; i++) {
+    const age = random() * 60;
+    const mood = (random() + random() + random() - 1.5) * 1.5;
     // El servicio se resiente en las últimas tres semanas.
     const drift = age < 21 ? -0.6 : 0;
     const order = pick(byId("pedido").options!, [80, 13, 7]);
     const penalty = order === "Quedó sin resolver" ? -1.4 : 0;
-    const name = team[(i + Math.floor(i / size)) % size];
     const answers: Answers = {
-      ...(name ? { mozo: name } : {}),
-      ...linked,
       pedido: order,
       valorado: byId("valorado")
         .options!.map((o) => [o, draw() * (pull[o] ?? 1)] as const)
         .sort((a, b) => a[1] - b[1])
         .map(([o]) => o),
-      volver: pick(
-        byId("volver").options!,
-        own + penalty < -0.8 ? [25, 45, 30] : [78, 19, 3],
-      ),
     };
-    for (const [id, value] of Object.entries(base))
-      answers[id] = score(
-        value + own + penalty + (id === "espera_servicio" ? drift : 0),
+    for (const [id, value] of Object.entries(base)) {
+      const shift = id === "espera_servicio" ? drift : 0;
+      const score = value + mood + penalty + shift + (random() - 0.5) * 1.6;
+      answers[id] = Math.min(5, Math.max(1, Math.round(score)));
+    }
+    if (random() < 0.62)
+      answers.mejora = pick(
+        byId("mejora").options!,
+        [30, 14, 4, 8, 5, 9, 6, 10, 9, 5],
       );
     if (random() < 0.3)
       answers.comentario = notes[Math.floor(random() * notes.length)];

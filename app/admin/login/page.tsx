@@ -14,12 +14,7 @@ export default async function Login({
   return (
     <main className="entry">
       <div className="login-card">
-        <img
-          src="/labrador-azul.svg"
-          width="116"
-          height="116"
-          alt="Labrador Caffè"
-        />
+        <img src="/labrador.png" width="88" height="88" alt="Labrador Caffè" />
         <p className="eyebrow">Administración</p>
         <h1>
           Iniciar <em>sesión</em>

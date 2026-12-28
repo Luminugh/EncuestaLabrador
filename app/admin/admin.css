@@ -216,8 +216,9 @@ textarea:hover {
   white-space: nowrap;
 }
 .brand-name img {
-  width: 56px;
-  height: 56px;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
 }
 .bar nav {
   gap: 32px;
@@ -854,109 +855,6 @@ summary {
 .bars small {
   color: var(--muted);
 }
-/* Atención por persona */
-.teams {
-  display: grid;
-  gap: 22px;
-}
-.people {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 18px;
-}
-.people th,
-.people td {
-  text-align: left;
-  vertical-align: top;
-  font-weight: 400;
-  padding: 16px 28px 16px 0;
-  border-bottom: 1px solid var(--hair);
-}
-.people :is(th, td):last-child {
-  padding-right: 0;
-}
-.people th[scope="col"],
-.cell-q {
-  font: 600 13px/1.35 var(--sans);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--muted);
-}
-.people th[scope="col"] {
-  vertical-align: bottom;
-  padding-block: 6px 10px;
-  border-bottom-color: var(--line);
-}
-.people th.choice {
-  width: 36%;
-}
-.people small {
-  font-size: 13px;
-  color: var(--muted);
-}
-.people th .muted {
-  display: block;
-  margin-top: 2px;
-}
-.people tbody tr:last-child > * {
-  border-bottom: 0;
-}
-.team .method {
-  margin-top: 16px;
-}
-.person {
-  font: 500 24px/1.15 var(--serif);
-}
-.person-mean strong {
-  font: 500 32px/1 var(--serif);
-  font-variant-numeric: lining-nums;
-}
-.few .person-mean strong {
-  color: var(--muted);
-}
-.track {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--hair);
-}
-.track i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--olive);
-}
-.few .track i {
-  background: color-mix(in srgb, var(--olive) 60%, var(--card));
-}
-.person-mean .track {
-  max-width: 150px;
-  margin-top: 8px;
-}
-.split {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.35;
-}
-.split li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 12px;
-}
-.split b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.split .track {
-  grid-column: 1 / -1;
-}
-.cell-q {
-  display: none;
-}
 .terms {
   margin-top: 16px;
   display: flex;
@@ -1044,6 +942,7 @@ blockquote footer {
   background: currentColor;
 }
 .login-card img {
+  border-radius: 50%;
   margin-bottom: 20px;
 }
 .login-card h1 {
@@ -1244,14 +1143,6 @@ fieldset {
   text-transform: none;
   letter-spacing: 0;
 }
-/* Con un número impar de tipos, el último ocupa la fila. */
-.types label:last-child:nth-child(even),
-.adders button:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-.options {
-  margin-top: 12px;
-}
 .types input {
   position: absolute;
   opacity: 0;
@@ -1284,34 +1175,6 @@ fieldset {
 }
 .q-body .hint {
   margin-top: 8px;
-}
-.name-help {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin-top: 6px;
-}
-.name-help button {
-  min-height: 40px;
-  padding: 8px 14px;
-  border-color: var(--line);
-  background: var(--card);
-  color: var(--olive-ink);
-}
-.name-help button:hover {
-  border-color: var(--olive);
-}
-.name-help .hint {
-  flex: 1 1 280px;
-}
-.name-mark {
-  padding: 0 7px 1px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  font: 500 0.72em var(--sans);
-  color: var(--olive-ink);
-  white-space: nowrap;
 }
 .options div {
   display: flex;
@@ -1534,42 +1397,6 @@ fieldset {
   display: grid;
   gap: 6px;
 }
-/* La hoja de nombres de la encuesta, a escala. */
-.preview-names {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--card);
-}
-.preview-names span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 50px;
-  padding: 4px 8px;
-  box-shadow: 0 0 0 1px var(--line);
-  font: 500 21px/1 var(--serif);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.preview-names i {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid #7d7055;
-  border-radius: 50%;
-}
-.preview-names .unknown {
-  grid-column: 1 / -1;
-  justify-content: center;
-  min-height: 38px;
-  background: var(--paper);
-  color: var(--muted);
-  font: 13px/1.2 var(--sans);
-}
 .preview-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1688,9 +1515,6 @@ dialog ul {
   margin: 16px 0;
   padding-left: 20px;
 }
-dialog p + p {
-  margin-top: 12px;
-}
 dialog form {
   display: flex;
   justify-content: end;
@@ -1715,56 +1539,6 @@ dialog form {
   }
   .likert-q {
     grid-column: 1 / -1;
-  }
-  /* Cada persona pasa a ser un bloque: la tabla se lee sin desplazarse a los lados. */
-  .people,
-  .people tbody,
-  .people td {
-    display: block;
-  }
-  .people thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .people tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .people tr:last-child {
-    border-bottom: 0;
-  }
-  .people tbody :is(th, td) {
-    padding: 0;
-    border: 0;
-  }
-  .people tbody th,
-  .people td.choice {
-    grid-column: 1 / -1;
-  }
-  .people tbody th {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 10px;
-  }
-  .people td.rating {
-    align-self: end;
-  }
-  .people .person-mean .track {
-    max-width: none;
-  }
-  .people td:empty {
-    display: none;
-  }
-  .cell-q {
-    display: block;
-    margin-bottom: 6px;
   }
 }
 @media (max-width: 640px) {
@@ -1932,8 +1706,8 @@ dialog {
     justify-content: space-between;
   }
   .brand-name img {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
   }
   .brand-name {
     font-size: 21px;

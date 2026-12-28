@@ -1,10 +1,9 @@
 "use client";
 import { useState, useRef, type FormEvent } from "react";
-import { linkedTo, nameFor, pieces, type Survey, type Answers } from "./model";
+import type { Survey, Answers } from "./model";
 
 import Face from "./face";
 import Ranking from "./ranking";
-import Staff from "./staff";
 
 function Olive() {
   return (
@@ -50,24 +49,12 @@ export default function Form({
   const [busy, wait] = useState(false);
   const [done, finish] = useState(false);
   const token = useRef("");
-  // Un envío sin confirmar pudo guardarse, y el servidor descarta el repetido:
-  // desde ahí solo se reintenta lo mismo, para que ninguna corrección se pierda.
-  const [sent, seal] = useState(false);
-  // A quién se marcó en cada pregunta de personal; "" es «No sé su nombre».
-  const [picked, pick] = useState<Record<string, string>>({});
-  // De quién hablan las respuestas ligadas que ya se dieron.
-  const rated = useRef<Record<string, string>>({});
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const q = questions[step];
   const last = step === questions.length - 1;
-  const parts = done
-    ? ["¡Muchas gracias!"]
-    : pieces(q.label.trim(), nameFor(questions, step, answers));
-  const title = parts.join("");
+  const title = done ? "¡Muchas gracias!" : q.label.trim();
   const cut = title.lastIndexOf(" ") + 1;
-  // Hay que marcar algo para avanzar, aunque sea que no se sabe el nombre.
-  const optional = !q.required && q.type !== "staff";
   function go(index: number) {
     warn("");
     setStep(index);
@@ -101,20 +88,9 @@ export default function Form({
               : `Te falta ordenar ${left} opciones.`,
         );
     }
-    if (q.type === "staff") {
-      // Nadie recibe la nota de otra persona. Se mira al continuar, y no al
-      // tocar, para que corregir un toque o pasar con las flechas no borre nada.
-      if (rated.current[q.id] !== picked[q.id]) {
-        const next = { ...answers };
-        for (const { id } of linkedTo(questions, q.id)) delete next[id];
-        set(next);
-      }
-      rated.current[q.id] = picked[q.id];
-    }
     if (!last) return go(step + 1);
     wait(true);
     warn("");
-    let unsure = true;
     try {
       token.current ||= crypto.randomUUID();
       const res = await fetch("/api/respuestas", {
@@ -128,7 +104,6 @@ export default function Form({
         }),
         signal: AbortSignal.timeout(15000),
       });
-      unsure = res.status >= 500;
       if (res.status === 409)
         return warn(
           "La encuesta cambió o se cerró. Actualiza la página para consultarla.",
@@ -137,9 +112,8 @@ export default function Form({
       finish(true);
       go(step);
     } catch {
-      if (unsure) seal(true);
       warn(
-        "No pudimos confirmar el envío. Tus respuestas siguen aquí: revisa tu conexión e inténtalo de nuevo.",
+        "No pudimos confirmar el envío. Revisa tu conexión e inténtalo de nuevo.",
       );
     } finally {
       wait(false);
@@ -159,15 +133,13 @@ export default function Form({
           ))}
         </div>
       </header>
-      {/* Fuera de un <dialog>, este método no envía nada: tocar Continuar antes
-          de que React tome la página no la recarga ni borra lo elegido. */}
-      <form key={done ? "complete" : q.id} method="dialog" onSubmit={submit}>
+      <form key={done ? "complete" : q.id} onSubmit={submit}>
         <Olive />
         {!done && (
           <strong aria-live="polite">
             Pregunta {String(step + 1).padStart(2, "0")} de{" "}
             {String(questions.length).padStart(2, "0")}
-            {optional ? " · Opcional" : ""}
+            {!q.required ? " · Opcional" : ""}
           </strong>
         )}
         <h1
@@ -176,21 +148,14 @@ export default function Form({
           id="title"
           className={title.length > 40 ? "long" : ""}
         >
-          {parts.length > 1 ? (
-            // El nombre de quien atendió va en cursiva.
-            parts.map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
-          ) : (
-            <>
-              {title.slice(0, cut)}
-              <em>{title.slice(cut)}</em>
-            </>
-          )}
+          {title.slice(0, cut)}
+          <em>{title.slice(cut)}</em>
         </h1>
         {done ? (
           <p>Recibimos tu opinión. Te esperamos pronto.</p>
         ) : (
           <>
-            <fieldset disabled={busy || sent} aria-labelledby="title">
+            <fieldset disabled={busy} aria-labelledby="title">
               <legend>
                 {q.type === "text"
                   ? "Evita incluir datos personales."
@@ -198,13 +163,11 @@ export default function Form({
                     ? "Elige del 1 al 5 según tu satisfacción"
                     : q.type === "ranking"
                       ? "Toca primero la más importante para ti"
-                      : q.type === "staff"
-                        ? "Toca su nombre"
-                        : "Selecciona una opción"}
+                      : "Selecciona una opción"}
               </legend>
               {q.type === "text" ? (
                 <textarea
-                  aria-label={title}
+                  aria-label={q.label}
                   placeholder="Cuéntanos con tus palabras"
                   maxLength={1000}
                   required={q.required}
@@ -227,17 +190,6 @@ export default function Form({
                     change(q.id, next);
                   }}
                 />
-              ) : q.type === "staff" ? (
-                <Staff
-                  name={q.id}
-                  options={q.options!}
-                  unknown={!q.required}
-                  value={picked[q.id]}
-                  onChange={(next) => {
-                    pick({ ...picked, [q.id]: next });
-                    change(q.id, next);
-                  }}
-                />
               ) : (
                 <>
                   <div className={q.type === "rating" ? "scale" : "choices"}>
@@ -251,9 +203,6 @@ export default function Form({
                             required={q.required}
                             checked={answers[q.id] === v}
                             onChange={() => change(q.id, v)}
-                            aria-describedby={
-                              v === 1 ? "worst" : v === 5 ? "best" : undefined
-                            }
                           />
                           {typeof v === "number" && <Face index={v - 1} />}
                           {v}
@@ -263,8 +212,8 @@ export default function Form({
                   </div>
                   {q.type === "rating" && (
                     <div className="ends">
-                      <span id="worst">Muy insatisfecho</span>
-                      <span id="best">Muy satisfecho</span>
+                      <span>Muy insatisfecho</span>
+                      <span>Muy satisfecho</span>
                     </div>
                   )}
                   {!q.required && answers[q.id] && (
@@ -277,7 +226,7 @@ export default function Form({
             </fieldset>
             <div role="alert">{error}</div>
             <div className="actions">
-              {step > 0 && !sent && (
+              {step > 0 && (
                 <button
                   type="button"
                   disabled={busy}
@@ -291,7 +240,7 @@ export default function Form({
                   ? "Enviando…"
                   : last
                     ? "Enviar opinión"
-                    : optional && !answers[q.id]
+                    : !q.required && !answers[q.id]
                       ? "Omitir"
                       : "Continuar"}
                 <svg aria-hidden="true" viewBox="0 0 28 18">
