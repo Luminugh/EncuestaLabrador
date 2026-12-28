@@ -1,6 +1,6 @@
 # Encuesta Labrador
 
-Encuesta pública en español con Next.js, TypeScript y Supabase PostgreSQL. Se muestra una pregunta por paso. La primera pide elegir a quién atendió la mesa; las tres siguientes nombran a esa persona y el resto recorre el servicio, la comida, el local, el precio y las ganas de volver. Son 15 en total. Atrás conserva las respuestas y Enviar opinión las guarda al final. El formulario envía las respuestas a POST /api/respuestas.
+Encuesta pública en español con Next.js, TypeScript y Supabase PostgreSQL. Se muestra una pregunta por paso. La encuesta incluye cinco escalas, una pregunta sobre el pedido, una jerarquía de lo más valorado y dos opcionales. Atrás conserva las respuestas y Enviar opinión las guarda al final. El formulario envía las respuestas a POST /api/respuestas.
 
 ## Desarrollo local
 
@@ -19,25 +19,11 @@ Al abrir la encuesta se ve una postal: el chico y el labrador ante Florencia. La
 
 El código está en [app/intro](app/intro) y los tiempos, en settings de boot.ts. Las capas se generan con `npm run intro:assets` a partir de los originales de assets/intro: escribe las versiones AVIF y WebP en public/intro con la huella del contenido en el nombre, y next.config.ts las sirve con caché permanente. El rótulo es un SVG que genera scripts/intro-wordmark.mjs.
 
-## Logo
-
-public/labrador.svg (marfil, para la foto y la barra del panel) y public/labrador-azul.svg (para papel claro) son el logo sin fondo, trazado a partir de assets/logo/labrador.png. Para otro color basta con cambiar su `fill`. [app/brand.css](app/brand.css) lo coloca sobre la foto de Florencia: en escritorio, en el cielo entre el arco y la cúpula; en teléfonos, a la izquierda de la franja.
-
 ## Supabase
 
 1. En un proyecto nuevo, abre SQL Editor y ejecuta [supabase/setup.sql](supabase/setup.sql). Es el único script de instalación: crea las tablas, la validación, los permisos del panel y la encuesta inicial, y se puede volver a ejecutar sin perder datos. Si ya instalaste visita-v1, conserva sus datos. Para llenar el panel con 180 respuestas inventadas, ejecuta después [supabase/datos_prueba.sql](supabase/datos_prueba.sql); su cabecera indica cómo borrarlas. Mantén habilitada la Data API para el esquema public.
 2. Copia .env.example a .env.local. Define SUPABASE_URL con la URL del proyecto y SUPABASE_SECRET_KEY con la [clave secreta del servidor](https://supabase.com/docs/guides/api/api-keys) (sb_secret_…). Reinicia el servidor. Nunca uses NEXT_PUBLIC_ para esta clave ni la subas a Git.
 3. Envía una respuesta de prueba y comprueba en Table Editor que responses contiene una fila con el survey_id esperado. Los usuarios de la página no necesitan cuenta. Solo el personal autorizado con acceso al proyecto debe consultar los resultados.
-
-### Poner las preguntas nuevas en una encuesta que ya funciona
-
-Las preguntas publicadas viven en la base de datos: desplegar el código no las cambia. Para pasar una encuesta en marcha a las de app/questions.json, en este orden:
-
-1. Despliega la versión de la página que las incluye. La versión anterior no entiende la pregunta de mozo y mostraría «Encuesta no disponible».
-2. Vuelve a ejecutar [supabase/setup.sql](supabase/setup.sql), que añade la validación de esa pregunta.
-3. Ejecuta [supabase/preguntas.sql](supabase/preguntas.sql). Si falta el paso 2 se detiene sin cambiar nada.
-
-Reemplaza todas las preguntas de la encuesta activa y conserva las respuestas recibidas. Quien tenga la encuesta abierta en ese momento verá un aviso para actualizar la página.
 
 RLS está activo sin políticas públicas. anon y authenticated carecen de permisos. El servidor usa una clave privilegiada que omite RLS. En estas tablas se otorga a service_role lectura de encuestas, inserción de respuestas y lectura de su id para resolver duplicados. El identificador aleatorio evita duplicados al reintentar el mismo envío, pero no limita la participación por persona. La aplicación no solicita identificadores personales. El texto libre puede contenerlos y la infraestructura puede registrar metadatos. Define la retención y limita solicitudes al endpoint en Vercel antes de distribuir el enlace masivamente.
 
@@ -45,8 +31,8 @@ RLS está activo sin políticas públicas. anon y authenticated carecen de permi
 
 El panel vive en `/admin` y no está enlazado desde la encuesta pública: solo se llega escribiendo la ruta. Tiene dos secciones.
 
-- **Resultados** (`/admin`): diagnóstico en una frase, cifras clave, evolución en el tiempo, recomendaciones ordenadas por prioridad y el detalle de cada pregunta (reparto de notas, atención por persona, opciones elegidas, jerarquías con el puesto medio de cada opción y comentarios). Se puede filtrar por periodo y por versión de la encuesta.
-- **Editar encuesta** (`/admin/editor`): añade, reescribe, reordena (arrastrando o con Subir y Bajar), duplica y elimina preguntas, con vista previa de lo que verá el visitante. Los nombres del personal se añaden o quitan en la pregunta de tipo Mozo, y el botón Insertar el nombre liga a esa persona cualquier pregunta posterior. Los cambios se aplican al pulsar Publicar cambios.
+- **Resultados** (`/admin`): diagnóstico en una frase, cifras clave, evolución en el tiempo, recomendaciones ordenadas por prioridad y el detalle de cada pregunta (reparto de notas, opciones elegidas, jerarquías con el puesto medio de cada opción y comentarios). Se puede filtrar por periodo y por versión de la encuesta.
+- **Editar encuesta** (`/admin/editor`): añade, reescribe, reordena (arrastrando o con Subir y Bajar), duplica y elimina preguntas, con vista previa de lo que verá el visitante. Los cambios se aplican al pulsar Publicar cambios.
 
 ### Activar el acceso
 
@@ -68,7 +54,6 @@ Cada respuesta guarda una copia de las preguntas que tenía delante. El panel ag
 - Una pregunta nueva aparece en Resultados al publicarla y entra en las recomendaciones cuando reúne cinco respuestas.
 - Una pregunta eliminada, o cuyo tipo cambia, pasa a «Preguntas retiradas» con todas sus respuestas.
 - Una opción eliminada sigue contándose, marcada como opción retirada.
-- Atención por persona reúne las visitas que atendió cada una y lo que recibió en las preguntas que la nombran, según la versión que respondió cada visita. Quien sale de la lista conserva sus resultados. Con menos de cinco visitas avisa de que son pocas.
 
 Las recomendaciones se calculan con reglas estadísticas sobre las respuestas (medias, reparto de notas, evolución entre la primera y la segunda mitad del periodo, relación entre preguntas y términos repetidos en los comentarios). No se envía ningún dato a servicios externos.
 
@@ -82,25 +67,23 @@ Lo habitual es usar el editor del panel. También puedes editar la columna quest
 
 - id identifica la respuesta. Usa un nombre único de hasta 50 caracteres, con letras minúsculas sin tildes, números y guion bajo. Comienza con una letra y evita constructor.
 - label es el texto. required es true para obligatorias y false para opcionales. Mantén entre 1 y 40 preguntas y al menos una obligatoria.
-- type admite rating (1–5), choice (selección única con options, mínimo dos textos distintos de hasta 200 caracteres cada uno), ranking (jerarquía: entre tres y ocho options que el visitante toca en orden de preferencia), staff (quién atendió: options son los nombres del personal) o text (hasta 1000 caracteres).
-- Las preguntas que van después de una de tipo staff pueden llevar {nombre} en label: «La amabilidad de {nombre}» se lee «La amabilidad de Rosa» si el visitante eligió a Rosa y «La amabilidad de quien te atendió» si no lo sabe. Al cambiar de persona se borran las respuestas que nombraban a la anterior.
-- Una pregunta staff con required en false ofrece además «No sé su nombre». Esa respuesta se guarda sin nombre, para no atribuir la nota a nadie.
+- type admite rating (1–5), choice (selección única con options, mínimo dos textos distintos de hasta 200 caracteres cada uno), ranking (jerarquía: entre tres y ocho options que el visitante toca en orden de preferencia) o text (hasta 1000 caracteres).
 - Una respuesta de tipo ranking se guarda como la lista completa de sus opciones, de la más a la menos valorada. Cada visitante ve las opciones en un orden distinto y una jerarquía a medias no se envía.
-- Los tipos ranking y staff necesitan la validación actual de la base de datos: si instalaste el proyecto antes de que existieran, vuelve a ejecutar supabase/setup.sql **antes** de publicar la primera pregunta de ese tipo; de lo contrario PostgreSQL rechazará las respuestas. Ejecutarlo de nuevo no cambia tus preguntas ni tus datos.
+- El tipo ranking necesita la validación actual de la base de datos: si instalaste el proyecto antes de que existiera, vuelve a ejecutar supabase/setup.sql **antes** de publicar la primera jerarquía; de lo contrario PostgreSQL rechazará las respuestas. Ejecutarlo de nuevo no cambia tus preguntas ni tus datos.
 - Conserva una copia del JSON antes de guardar. Una definición inválida puede impedir que la encuesta abra. El ejemplo local de app/questions.json es independiente de Supabase.
 
 Ejemplo para editar solo el enunciado de la primera pregunta desde SQL Editor:
 
 ```sql
 update public.surveys
-set questions = jsonb_set(questions, '{0,label}', to_jsonb('¿Quién atendió tu mesa?'::text))
+set questions = jsonb_set(questions, '{0,label}', to_jsonb('La espera para tomar tu pedido'::text))
 where id='visita-v2' and active;
 ```
 
 ## Pruebas
 
-- `npm test` ejecuta el esquema en PostgreSQL embebido (PGlite) y prueba los permisos, el rango de puntuación, los nombres del personal, la edición, el historial, el paso de una encuesta en marcha a las preguntas nuevas y las políticas del panel de administración.
-- `npm run e2e` requiere Chrome y el servidor de desarrollo en localhost:3245 **sin variables de Supabase**. Recorre la encuesta entera, con nombre y sin él, y comprueba la validación, el teclado, el cambio de persona, la persistencia y los reintentos. Elimina las respuestas locales que crea.
+- `npm test` ejecuta el esquema en PostgreSQL embebido (PGlite) y prueba los permisos, el rango de puntuación, la edición, el historial y las políticas del panel de administración.
+- `npm run e2e` requiere Chrome y el servidor de desarrollo en localhost:3245 **sin variables de Supabase**. Genera capturas temporales, comprueba la validación, el teclado, la persistencia y los reintentos y elimina su respuesta local.
 - `npm run e2e:intro` prueba la presentación de entrada contra localhost:3245, o contra la dirección de BASE_URL: el recorrido completo en teléfono y escritorio con 4G emulada, el encuadre en diez tamaños, las formas de saltarla, el movimiento reducido, las imágenes lentas o rotas, la página sin JavaScript y el motor de Safari (WebKit de Playwright, si está instalado). Deja las capturas de los momentos clave en .local/intro/.
 - `npm run measure` mide una visita nueva al build de producción: peso por tipo de recurso, FCP, LCP, CLS, cuándo arranca la presentación y cuántos fotogramas presenta. Antes ejecuta `npm run build`, deja corriendo `node tests/supabase-stub.mjs` (un Supabase simulado) y arranca `npx next start -p 3260` con SUPABASE_URL=http://127.0.0.1:3261 y SUPABASE_SECRET_KEY=stub. Son medidas de laboratorio: no sustituyen a un teléfono real.
 - `npm run build` verifica TypeScript y genera la aplicación. Con Supabase configurado puedes ejecutar `npm start`.

@@ -18,6 +18,25 @@ body {
   background: #d8c3a0;
   color: #102538;
 }
+aside {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  background: #102538;
+}
+aside img {
+  object-fit: cover;
+}
+.brand {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  width: clamp(110px, 17vh, 168px);
+  height: auto;
+  box-shadow: 0 4px 18px #10253840;
+}
 main {
   display: grid;
   place-items: center;
@@ -231,12 +250,24 @@ textarea {
 [role="alert"]:not(:empty) {
   margin-top: 16px;
   color: #853821;
-  text-wrap: balance;
 }
 @media (max-width: 760px) {
   body {
     display: flex;
     flex-direction: column;
+  }
+  aside {
+    position: relative;
+    height: clamp(105px, 18svh, 180px);
+  }
+  aside img:first-child {
+    object-position: 50% 39%;
+    opacity: 0.68;
+  }
+  .brand {
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(88px, 15svh, 130px);
   }
   main {
     padding: 0 5%;
@@ -513,166 +544,15 @@ footer::after {
   }
 }
 
-/* Quién atendió: una hoja partida por filetes, con un nombre por casilla. */
-.staff {
-  container-type: inline-size;
-  margin-top: 26px;
-}
-.sheet {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid #cdbfa6;
-  border-radius: 9px;
-  background: #fffdf5;
-}
-.sheet label {
-  display: flex;
-  align-items: center;
-  min-height: 76px;
-  padding: 6px 6px 6px 12px;
-  border: 0;
-  border-radius: 0;
-  /* Los filetes: así un hueco al final de la hoja queda en papel. */
-  box-shadow: 0 0 0 1px #cdbfa6;
-  background: #fffdf5;
-  /* La palabra más larga cabe entera en su casilla. */
-  font:
-    500 clamp(20px, (50cqi - 52px) / (var(--longest) * 0.43), 31px)/1
-      "Cormorant Garamond",
-    Georgia,
-    serif;
-  letter-spacing: -0.01em;
-  text-align: left;
-}
-.sheet .unknown {
-  grid-column: 1 / -1;
-  justify-content: center;
-  min-height: 48px;
-  background: #f7f4ea;
-  color: #3e4c52;
-  font: 400 15px/1.2 "DM Sans";
-  letter-spacing: 0;
-}
-.who {
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-.name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ring {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid #7d7055;
-  border-radius: 50%;
-}
-.sheet .ring svg {
-  width: 16px;
-  stroke-width: 2.6;
-  opacity: 0;
-  transform: scale(0.8);
-}
-.sheet label:has(:checked) {
-  background: #0e2f44;
-  color: #f7f4ea;
-}
-.sheet label:has(:checked) .ring {
-  border-color: #d8c3a0;
-}
-.sheet label:has(:checked) svg {
-  opacity: 1;
-  transform: none;
-}
-.sheet label:has(:user-invalid) .ring {
-  border-color: #97462c;
-}
-/* El foco va por dentro: la hoja recorta lo que sale de ella. */
-.sheet label:has(:focus-visible) {
-  outline-color: #5f6a47;
-  outline-offset: -5px;
-}
-.sheet label:has(:checked:focus-visible) {
-  outline-color: #d8c3a0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .sheet label:not(:has(:checked)):hover {
-    background: #ebe6d7;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* Se encoge el nombre y no la casilla, para no abrir huecos en la hoja. */
-  .sheet label:active {
-    transform: none;
-  }
-  .who {
-    transition: transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  .sheet label:active .who {
-    transform: scale(0.97);
-  }
-  .ring {
-    transition: border-color 0.2s;
-  }
-  .sheet .ring svg {
-    transition:
-      opacity 0.16s ease-out,
-      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
-  }
-}
-@media (forced-colors: active) {
-  .sheet label {
-    border: 1px solid;
-  }
-  .sheet label:has(:checked) {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
-  .sheet label:has(:checked) :is(.ring, svg) {
-    border-color: HighlightText;
-    color: HighlightText;
-  }
-}
-@container (min-width: 560px) {
-  .sheet {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .sheet label:not(.unknown) {
-    padding-left: 20px;
-    font-size: clamp(22px, (33cqi - 66px) / (var(--longest) * 0.43), 34px);
-  }
-}
-/* Nombres muy largos en un teléfono estrecho: uno por fila. */
-@container (max-width: 320px) {
-  .wide .sheet {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .wide .sheet label:not(.unknown) {
-    font-size: 26px;
-  }
-}
-/* Letra muy ampliada: también uno por fila. */
-@container (max-width: 15em) {
-  .sheet {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sheet label:not(.unknown) {
-    font-size: 26px;
-  }
-}
-
 /* Teléfonos: el marco se encoge con el alto disponible (svh no cambia al
    desplazar), para que la respuesta y el botón entren sin mover la página. */
 @media (max-width: 760px) {
+  aside {
+    height: clamp(84px, min(18svh, 40svh - 172px), 180px);
+  }
+  .brand {
+    width: clamp(68px, min(15svh, 40svh - 188px), 130px);
+  }
   section {
     padding: clamp(16px, 6svh - 22px, 25px) 0;
     gap: clamp(16px, 6svh - 22px, 24px);
@@ -693,21 +573,5 @@ footer::after {
     min-height: clamp(72px, 11svh + 6px, 88px);
     gap: clamp(5px, 3svh - 14px, 10px);
     padding-block: clamp(8px, 2svh - 5px, 11px) clamp(9px, 2svh - 4px, 12px);
-  }
-  .staff {
-    margin-top: clamp(12px, 3svh - 6px, 22px);
-  }
-  .sheet label:not(.unknown) {
-    min-height: clamp(52px, 9svh, 76px);
-  }
-  /* Con ocho nombres o más, filas más bajas. */
-  .sheet:has(:nth-child(8):not(.unknown)) label:not(.unknown) {
-    min-height: 52px;
-  }
-}
-/* En pantallas muy bajas, los nombres ocupan el sitio de la rama. */
-@media (max-width: 760px) and (max-height: 600px) {
-  form:has(.staff) .olive {
-    display: none;
   }
 }

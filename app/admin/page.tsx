@@ -6,15 +6,11 @@ import { listResponses, listSurveys } from "./store";
 import {
   analyze,
   diagnosis,
-  fewVisits,
   num,
   pct,
   type Card,
   type Level,
-  type Linked,
-  type Person,
 } from "./analysis";
-import type { Question } from "../model";
 
 const levels: Record<Level, string> = {
   prioridad: "Prioridad",
@@ -200,137 +196,12 @@ function Ranking({ c }: { c: Card }) {
   );
 }
 
-const visits = (n: number) => n + (n === 1 ? " visita" : " visitas");
-
-function Measure({ q, got, of }: { q: Question; got: Linked; of: Person }) {
-  if (!got.n) return <span className="muted">Sin respuestas</span>;
-  // Solo se aclara cuántas respondieron si no fueron todas sus visitas.
-  const partial = got.n !== of.visits && (
-    <small className="muted">
-      {got.n} de {visits(of.visits)}
-    </small>
-  );
-  if (q.type === "rating")
-    return (
-      <div className="person-mean">
-        <strong>{num(got.mean!)}</strong>
-        <small> de 5</small>
-        <span className="track" aria-hidden="true">
-          <i style={{ width: ((got.mean! - 1) / 4) * 100 + "%" }} />
-        </span>
-        {partial}
-      </div>
-    );
-  return (
-    <>
-      <ul className="split">
-        {got.options.map((o) => (
-          <li key={o.label}>
-            <span>{o.label}</span>
-            <b>{o.count}</b>
-            <span className="track" aria-hidden="true">
-              <i style={{ width: (o.count / got.n) * 100 + "%" }} />
-            </span>
-          </li>
-        ))}
-      </ul>
-      {partial}
-    </>
-  );
-}
-
-function Team({ c }: { c: Card }) {
-  const { questions, people } = c.team!;
-  const unnamed = c.offered - c.n;
-  const title = (x: (typeof questions)[number]) => (
-    <>
-      {x.q.label}
-      {x.retired && <small> (pregunta retirada)</small>}
-    </>
-  );
-  return (
-    <article className="card team">
-      <h3>{c.q.label}</h3>
-      <Notes c={c} />
-      {c.n > 0 && (
-        // En el teléfono cada fila pasa a ser un bloque; los roles conservan la tabla.
-        <table role="table" className="people">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col">
-                Persona
-              </th>
-              {questions.map((x) => (
-                <th
-                  key={x.key}
-                  role="columnheader"
-                  scope="col"
-                  className={x.q.type}
-                >
-                  {title(x)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {people.map((p) => (
-              <tr
-                key={p.name}
-                role="row"
-                className={p.visits < fewVisits ? "few" : undefined}
-              >
-                <th role="rowheader" scope="row">
-                  <span className="person">{p.name}</span>
-                  {p.retired && <small> (ya no está en la lista)</small>}
-                  <span className="muted">
-                    {p.visits ? visits(p.visits) : "Aún sin visitas"}
-                    {p.visits > 0 &&
-                      p.visits < fewVisits &&
-                      ". Son pocas para sacar conclusiones"}
-                  </span>
-                </th>
-                {questions.map((x, i) => (
-                  <td key={x.key} role="cell" className={x.q.type}>
-                    {p.visits > 0 && (
-                      <>
-                        <span className="cell-q" aria-hidden="true">
-                          {title(x)}
-                        </span>
-                        <Measure q={x.q} got={p.linked[i]} of={p} />
-                      </>
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {c.n > 0 && (
-        <p className="muted method">
-          {questions.length === 0 &&
-            "Ninguna pregunta nombra a quien atendió. Desde el editor puedes ligarlas con {nombre}. "}
-          {unnamed > 0 &&
-            (unnamed === 1
-              ? "La visita sin nombre cuenta en el resto de los resultados, pero no aquí. "
-              : "Las " +
-                unnamed +
-                " visitas sin nombre cuentan en el resto de los resultados, pero no aquí. ")}
-          Las personas van en el orden de la encuesta. Una diferencia pequeña
-          puede deberse al turno o a la carga de mesas.
-        </p>
-      )}
-    </article>
-  );
-}
-
 function Comments({ c }: { c: Card }) {
   const quote = (m: Card["comments"][number], i: number) => (
     <blockquote key={i}>
       <p>{m.text}</p>
       <footer>
         {day(m.at)}
-        {m.about && ". Sobre " + m.about}
         {m.overall !== null && ". Valoró la visita con " + num(m.overall)}
       </footer>
     </blockquote>
@@ -371,7 +242,6 @@ function Comments({ c }: { c: Card }) {
 
 function Detail({ cards }: { cards: Card[] }) {
   const ratings = cards.filter((c) => c.q.type === "rating");
-  const teams = cards.filter((c) => c.team);
   const choices = cards.filter((c) => c.q.type === "choice");
   const rankings = cards.filter((c) => c.q.type === "ranking");
   const texts = cards.filter((c) => c.q.type === "text");
@@ -396,16 +266,6 @@ function Detail({ cards }: { cards: Card[] }) {
           <Likert
             cards={[...ratings].sort((a, b) => (a.mean ?? 9) - (b.mean ?? 9))}
           />
-        </section>
-      )}
-      {teams.length > 0 && (
-        <section>
-          <h2>Atención por persona</h2>
-          <div className="teams">
-            {teams.map((c) => (
-              <Team key={c.key} c={c} />
-            ))}
-          </div>
         </section>
       )}
       {choices.length > 0 && (

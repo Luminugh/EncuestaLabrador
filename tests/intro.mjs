@@ -60,7 +60,7 @@ const state = (page, value) =>
 
 /** La encuesta responde: se puede contestar la primera pregunta y avanzar. */
 async function answers(page) {
-  await page.getByRole("radio", { name: "Rosa" }).click();
+  await page.locator(".scale").getByText("4").click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByText("Pregunta 02 de", { exact: false }).waitFor();
 }
